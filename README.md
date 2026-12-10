@@ -14,7 +14,8 @@ and a software renderer for a screen without a GPU.
 Verified on an **emulator** (qemu-user, `-cpu 74Kf`, on a Mac, headless, scripted input; frames captured and looked at):
 
 - the front end (menu) and all three districts boot; the first area plays: walking, entering and driving cars, traffic,
-  pedestrians, police, HUD, the car-name banner, lights, skid marks; 600 scripted frames run without a crash;
+  pedestrians, HUD, the car-name banner, lights, skid marks; 680 scripted frames run without a crash (police were not
+  looked for);
 - the rasteriser passes its tests on the host with ASAN/UBSAN and on mipsel (see `tests/` and `docs/STATUS.md`);
 - file names are resolved without regard to case (checked on a case-sensitive file system).
 
@@ -44,7 +45,7 @@ RetroArch defaults, which is also what a handheld firmware that maps its pad to 
 | L2 | E | special 2 (look around with the D-pad) |
 | R2 | R | special 3 |
 | Start | Return | pause ("PAUSED" panel, checked on the emulator) |
-| Select | Right Shift | Esc: back in menus; in the game the quit prompt (A quits to the menu, Select resumes; checked on the emulator) |
+| Select | Right Shift | Esc: back in menus; in the game it opens the original's quit prompt ("Is that it?"; shown on the emulator). What A does on that prompt is not settled: in a direct district boot it ended the run, in the front-end flow the prompt closed and the start scene showed again. Use Select + Start to quit. |
 | Select + Start held for half a second | | quit the port |
 
 ## How to install the release

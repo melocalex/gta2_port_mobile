@@ -35,11 +35,16 @@ from the TreeFrogUI ports collection (a fresh clone, read only) and from the sou
   keys that a RetroArch-style pad mapping produces are accepted: arrows, X, Z, S, A, Q, W, E, R, Return, Right Shift. SDL
   joystick buttons and hat are also handled, with a guessed button numbering. **There is no shared-memory pad reader.**
 - **Exit.** Select + Start held for half a second quits the port (15 presented frames). In the game Select opens the
-  original's quit prompt (A quits to the menu, Select resumes), Start pauses, and the front end has a Quit entry.
+  original's quit prompt (shown on the emulator; pressing A on it ended the run in a direct district boot but only closed
+  the prompt in the front-end flow: not understood), Start shows a PAUSED panel, and the front end has a Quit entry (not
+  exercised).
   `run.sh` writes `EXIT CODE:` to `log.txt`.
 - **Writes.** Saves go to `gamedata/player/`, the log to `log.txt`/`log.prev.txt`, all in the port folder. `run.sh` also
   deletes `/mnt/sdcard/cubegm/port_error.txt`, as every accepted port does (a stale error flag of the checker).
 - **Network.** None.
+
+- **Kernel.** The executable is static glibc 2.36 and is tagged "for GNU/Linux 3.2.0" (the accepted ports are tagged
+  2.6.32). The firmware's kernel version has not been checked: an older kernel would refuse to start it.
 
 ## What a real device build needs
 

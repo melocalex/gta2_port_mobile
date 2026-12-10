@@ -6,7 +6,7 @@ It is not affiliated with or endorsed by Rockstar Games or Take-Two Interactive.
 your own copy (see gamedata/PUT-GAME-DATA-HERE.txt and docs/setup/gta2.md).
 
 STATE: it runs on an emulator (qemu-user, MIPS32r2) on a PC: menus, the three districts, walking, entering and driving
-cars, traffic, pedestrians, police. It has NEVER been started on a real handheld. It has no sound, no movies, no
+cars, traffic, pedestrians. It has NEVER been started on a real handheld. It has no sound, no movies, no
 network play. Whether anything appears on the screen of your device is unknown: see "Supported devices" in
 docs/setup/gta2.md. If it does not work, send log.txt (written in this folder).
 

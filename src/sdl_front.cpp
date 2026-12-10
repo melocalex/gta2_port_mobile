@@ -664,7 +664,7 @@ static void SeedRegistry()
     gta2_port_reg_set_dword("hklm\\software\\freeloader.com\\gta2", "cityinstalled", 2);
     snprintf(path, sizeof(path), "%s\\debug", root);
     // The game's own debug switches live here. A DWORD value counts as "on" by merely existing, so only set the ones asked for.
-    //   GTA2PORT_DISTRICT=bil|ste|wil   boot straight into that district (Downtown, Residential, Industrial), no front end
+    //   GTA2PORT_DISTRICT=bil|ste|wil   boot straight into that district: wil = Downtown, ste = Residential, bil = Industrial; no front end
     //   GTA2PORT_DEBUG=a,b=c            extra switches: "name" = on, "name=text" = string value (mapname, stylename, scriptname ...)
     const char* district = getenv("GTA2PORT_DISTRICT");
     if (district && *district)

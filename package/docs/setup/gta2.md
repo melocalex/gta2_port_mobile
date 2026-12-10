@@ -5,9 +5,9 @@ community decompilation of the game's program, plus a platform layer and a softw
 It is not affiliated with or endorsed by Rockstar Games or Take-Two Interactive.
 
 > **Experimental. Not tested on a real handheld.** It has only been run on an emulator on a PC (qemu-user, MIPS32r2,
-> 74Kf CPU model): there the front end, all three districts, walking, entering and driving cars, traffic, pedestrians and
-> police work. On a device the screen may stay black, the buttons may not arrive, or the program may not start. See
-> "Supported devices". There is **no sound**, no intro movie and no network play.
+> 74Kf CPU model): there the front end and all three districts start, and walking, entering and driving cars, traffic,
+> pedestrians, skid marks and the HUD show. On a device the screen may stay black, the buttons may not arrive, or the
+> program may not start. See "Supported devices". There is **no sound**, no intro movie and no network play.
 
 This package does not include any part of the game. You copy the game's data folder in yourself.
 
@@ -44,11 +44,14 @@ this page. File names are matched without regard to upper and lower case (the ca
 ### Minimum and optional files
 
 Copying the whole `data` folder (about 382 MB) is simplest. The minimum is 109 files, 33,923,345 bytes (about 32 MiB):
-the 33 common files (10,007,945 bytes) plus, for each district you want to play, its style, map, script and mission
-scripts: Downtown 26 files, 7,923,643 bytes; Residential 25 files, 7,907,574 bytes; Industrial 25 files, 8,084,183 bytes.
-`gamedata/FILE-LIST.txt` lists every file with its size. Found by running the engine and by leaving file groups out:
-without the keyboard table, the demo replays, the mission scripts or the front-end pictures the engine stops with an
-error; the sound banks (`audio/`), the radio (`GTAudio/`, 22 files, 304 MB), the intro movie, other languages and the
+the 33 common files (10,007,945 bytes) plus the style, map, script and mission scripts of each district: Downtown 26
+files, 7,923,643 bytes; Residential 25 files, 7,907,574 bytes; Industrial 25 files, 8,084,183 bytes. The launcher's check
+wants all three districts. `gamedata/FILE-LIST.txt` lists every file with its size.
+
+How this was found: by running the engine and leaving file groups out one at a time (without the keyboard table, the demo
+replays, the mission scripts or the front-end pictures the engine stops with an error), and then booting a tree made of
+exactly these 109 files (menu, Play, and each district) on the emulator, with frames identical to the run on the full data.
+The sound banks (`audio/`), the radio (`GTAudio/`, 22 files, 304 MB), the intro movie, other languages and the
 multiplayer maps are not needed by this release.
 
 ## Controls
@@ -67,7 +70,7 @@ controls test). The port reads the pad as the RetroArch-default keys.
 | L2 | E | special 2 (hold with the D-pad to look around) |
 | R2 | R | special 3 |
 | Start | Return | pause (shows a "PAUSED" panel) |
-| Select | Right Shift | Esc: back in the menus; in the game the quit prompt ("Is that it?": A quits to the menu, Select resumes) |
+| Select | Right Shift | Esc: back in the menus; in the game it opens the original's quit prompt ("Is that it?"). What A does there is not settled (see the README); use Select + Start to quit |
 | Select + Start, held half a second | | quit the port at once |
 
 The program only sees these as the keys in the second column if the firmware delivers the pad that way; this has not

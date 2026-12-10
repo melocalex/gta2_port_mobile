@@ -12,4 +12,5 @@ questions are recorded in `THIRD_PARTY.md`. Files adapted from gta2-browser keep
 (`src/shim/LICENSE.gta2-browser`, `src/compat/LICENSE.gta2-browser`).
 
 The release executable is built from gta2_re (a decompilation with no licence) and is therefore a derivative of unlicensed,
-Take-Two-derived source. If the owners of that code or of the game object, the executable will be withdrawn.
+Take-Two-derived source. This has not been agreed with the owners of that code or of the game; whether to publish the
+executable is the publisher's decision and risk.

@@ -11,14 +11,23 @@ as a ratio between two runs on the same machine. Nothing was run on a real devic
 | Translation units compiled | 107 game TUs (gta2_re, with 10 gta2-browser patches and ours) + 10 shim + 5 own, GCC 12.2 mipsel, C++14 |
 | Executable | static ELF32 MIPS32r2 LSB; about 3.9 MB unstripped at `-O1`, about 2.8 MB stripped at `-Os` (see `build/out/BUILD-INFO.txt`) |
 | Front end | menu renders and navigates (scripted input) |
-| Districts | Downtown (`wil`), Residential (`ste`), Industrial (`bil`) boot; Downtown driven for 600 frames (walk, punch, enter a car, accelerate, steer, handbrake, brake) |
+| Districts | Downtown (`wil`), Residential (`ste`) and Industrial (`bil`) boot (a frame of each looked at: the intro texts name the district); Downtown driven for 680 frames (walk, punch, weapons, enter a car, accelerate, steer, handbrake, brake) |
 | Unaligned accesses | the game casts byte pointers to `u32*` when saving the player file; MIPS faults on that. `src/unaligned.cpp` emulates the load/store and counts the sites (144 fixups at 2 sites, once, when the save files are first created; none during play) |
+| 854x480 panel | `GTA2PORT_SCREEN=854x480`: the 640x480 picture is centred with black bars (menu and game looked at) |
+| Where it was built | on macOS under Docker (colima) only. The scripted build was run twice from a fresh clone; on a case-sensitive file system only the include-alias step and 2 translation units were checked |
 | Case-insensitive files | identical frame from a tree whose file names were randomly lower/upper/mixed case on a case-sensitive file system (`tests/case_test.sh`) |
-| Rasteriser tests | `tests/rast_test.cpp`, host (clang, ASAN+UBSAN) and mipsel under qemu: packed RGB565 blend/add equal a per-channel reference on 3 million random pairs; 1:1 blit exact; 5.57 million pixels of jittered meshes covered exactly once (0 gaps, 0 double hits, also with corners on pixel centres); flat/white/alpha/additive pixels equal the double-precision reference (0 differing pixels in 4000 random triangles), Gouraud within 2 levels (35 of 30.7 million pixels differ at all); affine mapping picks the wrong texel on 0.03% of pixels (never by more than one texel); 200,000 hostile triangles (NaN, infinity, 1e30, degenerate, odd texture sizes) touch no memory outside the target |
+| Rasteriser tests | `tests/rast_test.cpp`, host (clang, ASAN+UBSAN) and mipsel under qemu: packed RGB565 blend/add equal a per-channel reference on 3 million random pairs; 1:1 blit exact; 5.57 million pixels of jittered meshes covered exactly once (0 gaps, 0 double hits, also with corners on pixel centres); flat/white/alpha/additive pixels equal the double-precision reference (0 differing pixels in 4000 random triangles), Gouraud within 2 levels (35 of 30.7 million pixels differ at all); affine mapping picks the wrong texel on 0.03% of pixels (never by more than one texel); perspective mapping: 1.1% wrong texels (never more than one) with mild perspective, 6.2% with strong perspective (rhw 0.4-1.6 across a triangle) where the worst error is 9 texels (that test does not assert the one-texel limit); 200,000 hostile triangles (NaN, infinity, 1e30, degenerate, odd texture sizes) touch no memory outside the target |
 | Release archive tested as a user would | `scripts/test_release.sh`: the zip unpacked like onto an SD card, the package's own `run.sh` run from it under qemu (three substitutions, listed in the script), the data folder linked in; the menu, Play and the first Downtown scene came up in scripted frames; `run.sh` wrote only `gamedata/player/` and `log.txt` below the port folder; without the data the (stand-in) checker stopped the launch |
 | Compared with the browser renderer | a frame of the same Downtown street (traffic light, "SLOW" road text, HUD) matches gta2-browser's own screenshot in colour and composition (looked at, not pixel-compared) |
 
-## Memory (counting allocations, `GTA2PORT_STATS=1`; not measured on a device)
+## Image quality at 320x240
+
+The internal 320x240 mode draws the same scene with nearest-neighbour sampling and no filtering: the HUD digits, thin lines
+(skid marks) and pedestrians become blocky or broken (the cash digits are garbled in the frames looked at). Fine for a speed
+test, not a finished look. At 640x480 nothing was found missing in the frames looked at (HUD, banners, traffic, pedestrians, skid marks,
+lights); the car-name banner appeared before the player had entered a car in one frame, unexplained.
+
+## Memory (counting allocations with a malloc wrapper, `GTA2PORT_STATS=1`; the engine's own allocation counters were not read; not measured on a device)
 
 - Heap in a district: **18.7 MiB peak** (Downtown 18.68, Residential 18.70, Industrial 18.80), flat over 600 frames.
 - Largest blocks: 5.96 MiB the sound-effect bank read by the Miles stub (not needed while there is no sound), 4.0 MiB and
@@ -27,7 +36,7 @@ as a ratio between two runs on the same machine. Nothing was run on a real devic
 - Data opened per district: 41-42 distinct files, 44.4 MiB in total, of which a 30.5 MiB radio file is only probed (opened,
   not read). Read: the style (6.18 MiB), map (1.1-1.2 MiB), script, text, sound bank, front-end pictures.
 
-## Rendering cost (Downtown drive scenario, 360 frames, 640x480)
+## Rendering cost (Downtown drive scenario, 360 frames, 640x480; measured with the `-O1` development build, not the shipped `-Os` one, which ran at the same speed in a one-off comparison)
 
 | Run | Wall time (qemu) | Notes |
 |--|--|--|

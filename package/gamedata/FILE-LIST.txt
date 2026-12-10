@@ -120,8 +120,9 @@
       6476  gamedata/data/bil/bil_zm3.scr
 
 Total of all required files (three districts): 33,923,345 bytes (about 32 MiB), 109 files.
-(If you only want Downtown: the 33 common files plus the 26 Downtown files = 17,931,588 bytes. The menu lets you
-pick any district; a district whose files are missing fails to start with an error.)
+These 109 files, and nothing else, were put into a fresh tree and booted (front end -> Play -> Downtown, and each
+district directly) on the emulator: the frames were identical to the run on the full data folder. The launcher's file check
+requires all three districts. The menu lets you pick any district; a district whose files are missing fails to start.
 
 == OPTIONAL (the engine does not need these in this release)
   audio/            105 files   22,542,822 bytes  sound-effect banks (.RAW/.SDT) and speech: not used yet, this release has no sound.
