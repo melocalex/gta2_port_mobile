@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 470" width="1280" height="470" role="img" aria-label="Diagram: the decompiled game, the platform shim, the software renderer and the SDL front end">
+<title>Diagram: the decompiled game, the platform shim, the software renderer and the SDL front end</title>
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d1117"/><stop offset="1" stop-color="#1a2230"/></linearGradient>
+<linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#39404a"/><stop offset="1" stop-color="#232930"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/><stop offset="0.4" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+</defs>
+<rect width="1280" height="470" rx="16" fill="#161b22"/>
+<text x="40" y="52" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="24" font-weight="700" fill="#e6edf3">How it works</text>
+<text x="40" y="80" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" fill="#8b949e">A Windows game, a community decompilation, and a thin layer that pretends to be Windows.</text>
+<rect x="40" y="120" width="282" height="200" rx="14" fill="#21262d" stroke="#ff7b1c" stroke-width="2"/>
+<rect x="40" y="120" width="282" height="8" rx="4" fill="#ff7b1c"/>
+<text x="58" y="162" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="19" font-weight="700" fill="#e6edf3">1  The game</text>
+<text x="58" y="188" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#ff7b1c">gta2_re</text>
+<text x="58" y="226" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#8b949e">community reconstruction</text>
+<text x="58" y="250" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#8b949e">of the 1999 program, fetched</text>
+<text x="58" y="274" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#8b949e">at build time. Not shipped.</text>
+<polygon points="345,220 325,211 325,229" fill="#8b949e"/>
+<rect x="346" y="120" width="282" height="200" rx="14" fill="#21262d" stroke="#2ec4b6" stroke-width="2"/>
+<rect x="346" y="120" width="282" height="8" rx="4" fill="#2ec4b6"/>
+<text x="364" y="162" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="19" font-weight="700" fill="#e6edf3">2  Platform shim</text>
+<text x="364" y="188" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#2ec4b6">our code</text>
+<text x="364" y="226" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#8b949e">Win32, DirectInput, audio,</text>
+<text x="364" y="250" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#8b949e">video, network and the C</text>
+<text x="364" y="274" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#8b949e">runtime stood in or stubbed.</text>
+<polygon points="651,220 631,211 631,229" fill="#8b949e"/>
+<rect x="652" y="120" width="282" height="200" rx="14" fill="#21262d" stroke="#3b82f6" stroke-width="2"/>
+<rect x="652" y="120" width="282" height="8" rx="4" fill="#3b82f6"/>
+<text x="670" y="162" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="19" font-weight="700" fill="#e6edf3">3  Software renderer</text>
+<text x="670" y="188" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#3b82f6">our code</text>
+<text x="670" y="226" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#8b949e">triangles in, RGB565 pixels</text>
+<text x="670" y="250" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#8b949e">out, integer inner loops,</text>
+<text x="670" y="274" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#8b949e">no GPU needed.</text>
+<polygon points="957,220 937,211 937,229" fill="#8b949e"/>
+<rect x="958" y="120" width="282" height="200" rx="14" fill="#21262d" stroke="#4caf50" stroke-width="2"/>
+<rect x="958" y="120" width="282" height="8" rx="4" fill="#4caf50"/>
+<text x="976" y="162" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="19" font-weight="700" fill="#e6edf3">4  SDL 1.2 front end</text>
+<text x="976" y="188" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#4caf50">our code</text>
+<text x="976" y="226" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#8b949e">window, pad to 12 actions,</text>
+<text x="976" y="250" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#8b949e">scripted input, screenshots,</text>
+<text x="976" y="274" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#8b949e">a deterministic test clock.</text>
+<rect x="40" y="360" width="1200" height="84" rx="14" fill="none" stroke="#8b949e" stroke-width="2" stroke-dasharray="7 7"/>
+<text x="64" y="394" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="16" font-weight="700" fill="#e6edf3">Test rig on a Mac</text>
+<text x="64" y="420" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13.5" fill="#8b949e">Docker, then qemu-user as a MIPS 74Kf. Same input, same frames: every capture is compared by checksum. No window needed.</text>
+<text x="1216" y="394" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="14" fill="#2ec4b6">output: 640 x 480, RGB565</text>
+</svg>
