@@ -110,6 +110,20 @@ documentation and package) found the problems below. All testing was on the emul
 
 Added test aids: `GTA2PORT_KEYSCRIPT` (real SDL key events, see the header of `src/sdl_front.cpp`) and `GTA2PORT_LOGKEYS`.
 
+Checks of the release candidate (all on the emulator, with the executable built from scratch by `scripts/fetch_and_build.sh`,
+which is bit-identical to the incremental development build):
+
+- four random-input soaks of 5,000 frames each (Downtown, Residential, Industrial, and the front end with random Select and
+  Start presses): no crash, no hang, heap peak 18.7-18.9 MiB, exit code 0;
+- the Downtown drive scenario (680 frames: walk, punch, weapons, enter a car, accelerate, steer, handbrake, brake): the 22 `DEV:state`
+  lines are identical to v0.1.0's; the 25 captured frames of a build with every fix but the half-pixel offset are byte-identical
+  to v0.1.0's, so that offset is the only change in the pictures;
+- the save and data corruption cases of the soak report (63 save-file cases: 9 files, each missing, empty, half, damaged head, scattered
+  damage, random bytes, longer; 42 cases on 7 data files: control, missing, empty, half, one damaged byte in the header, the first byte damaged): every case ends with an exit code, except the two problems listed below;
+- `scripts/test_release.sh` on the archive, `scripts/validate_package.sh` (the collection's own validator, 38 ports),
+  `tests/exact_list_test.sh`, `tests/runsh_test.sh`, `tests/regress_test.sh` and both rasteriser tests (host with ASAN,
+  UBSAN and float-cast-overflow; mipsel under qemu).
+
 ## Known problems
 
 - Audio is a null backend. The hooks for a real mixer exist (`gta2_js_sample_*`, `gta2_js_stream_*` in
@@ -141,3 +155,8 @@ Added test aids: `GTA2PORT_KEYSCRIPT` (real SDL key events, see the header of `s
 - Live mode (`scripts/play-live.sh`): one stray byte on stdin shifts the 2-byte event stream for good, and at most 128
   bytes are read per frame.
 - The 320x240 internal mode garbles the HUD digits (see above); OPTIONS on the main menu does nothing.
+- **A zero-length `test1.seq` hangs the start of a game** (the front end loops in `Frontend::GetPrevUnlockedStageBonusCode`;
+  SIGTERM does not stop it, only SIGKILL). v0.1.0 ended with Fatal Error 15 on the same file. The engine reads an empty
+  file's content into a name buffer it never filled, so what happens depends on what the heap held before (an empty name in
+  v0.1.0, a stale one now): the exit code 15 was luck, the hang is the same defect with other luck. Not fixed; no real data
+  folder has an empty file (a check for empty data files at start-up would catch this and the keyboard-file case alike).
