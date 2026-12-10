@@ -275,6 +275,18 @@ inline Plane make_plane(const float* x, const float* y, float a0, float a1, floa
 }
 } // namespace
 
+void rast_palette_released(const uint16_t* pal)
+{
+    for (LutSlot& s : gLut)
+    {
+        if (s.pal == pal)
+        {
+            s.pal = nullptr;
+            s.rgb = 0;
+        }
+    }
+}
+
 void rast_fill_rect(const RastTarget& t, uint16_t colour, int l, int top, int r, int b)
 {
     l = clampi(l, 0, t.w);

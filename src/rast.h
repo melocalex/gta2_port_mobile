@@ -50,6 +50,10 @@ extern RastStats gRastStats;
 void rast_set_perspective(bool on);
 bool rast_perspective();
 void rast_set_disabled(bool off); // measurement aid (GTA2PORT_NORAST=1)
+// The light tables of lit palettes are cached by the palette's address. Call this before a palette's memory is freed or
+// overwritten (gbh_RegisterPalette, gbh_FreePalette): the next palette that malloc places at the same address (the next
+// district) must not be drawn with the colours of the old one.
+void rast_palette_released(const uint16_t* pal);
 
 void rast_fill_rect(const RastTarget& t, uint16_t colour565, int l, int top, int r, int bottom);
 void rast_triangle(const RastTarget& t, const RastTexture& tex, int blend, const RastVertex v[3]);

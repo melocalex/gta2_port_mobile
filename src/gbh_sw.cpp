@@ -396,6 +396,10 @@ u32 CC gbh_RegisterPalette(s32 id, DWORD* data)
         }
     }
     Palette& pal = gPalettes[id];
+    if (pal.data565)
+    {
+        rast_palette_released(pal.data565); // a new palette may be given this very address: no light tables of the old colours
+    }
     free(pal.data565 ? pal.data565 - 2 : nullptr);
     u16* block = static_cast<u16*>(malloc((2 + 512) * sizeof(u16)));
     const u32 id32 = static_cast<u32>(id);
@@ -413,6 +417,7 @@ void CC gbh_FreePalette(s32 id)
 {
     if (id >= 0 && id < 16384 && gPalettes[id].data565)
     {
+        rast_palette_released(gPalettes[id].data565);
         free(gPalettes[id].data565 - 2);
         gPalettes[id] = Palette();
     }

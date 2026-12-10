@@ -312,9 +312,33 @@ static void test_identity()
     CHECK(bad == 0, "1:1 blit differs");
 }
 
+// A lit palette is cached as a shaded table keyed by the palette's address; a palette that is freed and registered again
+// (the next district) can get the same address with other colours. rast_palette_released() must drop the old table.
+static void test_palette_released()
+{
+    std::vector<uint16_t> fb(8 * 8, 0);
+    std::vector<uint8_t> pix(256, 1);
+    uint16_t pal[256];
+    RastTexture tx{pix.data(), pal, nullptr, 1, 1, 256};
+    RastTarget t{fb.data(), 8, 8, 8};
+    const RastVertex v[3] = {{0, 0, 1, 0.5f, 0.5f, 128, 128, 128, 255}, {8, 0, 1, 0.5f, 0.5f, 128, 128, 128, 255}, {0, 8, 1, 0.5f, 0.5f, 128, 128, 128, 255}};
+    rast_set_perspective(false);
+    for (int i = 0; i < 256; ++i)
+        pal[i] = 0xF800; // red
+    rast_triangle(t, tx, RB_OPAQUE, v);
+    const uint16_t first = fb[0];
+    for (int i = 0; i < 256; ++i)
+        pal[i] = 0x001F; // the same address now holds blue
+    rast_palette_released(pal);
+    rast_triangle(t, tx, RB_OPAQUE, v);
+    printf("palette released: lit red then lit blue at one address: %04x then %04x (want 7800 then 000f)\n", first, fb[0]);
+    CHECK(first == 0x7800 && fb[0] == 0x000F, "a light table of the old palette was used for the new one");
+}
+
 int main()
 {
     test_arith();
+    test_palette_released();
     test_identity();
     test_watertight();
     test_arithmetic_vs_ref();
