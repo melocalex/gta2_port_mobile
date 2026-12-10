@@ -20,7 +20,7 @@ CXXFLAGS = $(ARCH) $(OPT) -std=gnu++14 -fshort-wchar -fms-extensions -fpermissiv
            -fno-delete-null-pointer-checks -fno-builtin-wcslen -DGTA2_PORT=1 -D_CRT_SECURE_NO_WARNINGS \
            -w $(INCS) -I$(SDL)/include/SDL -I$(SDL)/include $(EXTRA)
 LDFLAGS  = $(ARCH) -static -Wl,--gc-sections -Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc -Wl,--wrap=free \
-           -Wl,--wrap=memalign -Wl,--wrap=posix_memalign
+           -Wl,--wrap=memalign -Wl,--wrap=posix_memalign -Wl,--wrap=fgetc
 LIBS     = -L$(SDL)/lib -lSDL -lm -lpthread
 
 GAME_SRC = $(addprefix $(CORE)/,$(shell cat sources.txt))

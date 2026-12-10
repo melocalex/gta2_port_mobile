@@ -6,6 +6,7 @@
 //
 // The game hands this layer pre-transformed vertices in a 640x480 reference space, 8-bit paletted textures and
 // per-draw flags. No depth buffer: draw order is the game's.
+#include <malloc.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -478,9 +479,20 @@ s32 CC gbh_FreeImageTable()
 // SImage is a TGA header followed by the image id and 16-bit pixels (stored bottom-up).
 s32 CC gbh_LoadImage(SImage* img)
 {
-    if (!img || img->field_1 || img->field_2 != 2 || img->field_10 != 16)
+    // The caller read the picture file into a malloc'ed block of the file's size (Frontend::Load_tga); the header is not
+    // to be believed: one damaged byte in the width or the id length sent this loop far past the end of the block.
+    const size_t avail = img ? malloc_usable_size(img) : 0;
+    if (avail < 18 || img->field_1 || img->field_2 != 2 || img->field_10 != 16)
     {
         return -2;
+    }
+    {
+        const size_t w = img->field_C_width, h = img->field_E_height, idlen = img->field_0;
+        if (w == 0 || h == 0 || w > 1024 || h > 1024 || 18 + idlen + w * h * 2 > avail)
+        {
+            fprintf(stderr, "gbh_LoadImage: picture rejected (%zux%zu, id length %zu, %zu bytes available): damaged file?\n", w, h, idlen, avail);
+            return -2;
+        }
     }
     for (u32 i = 0; i < gImageCount; ++i)
     {

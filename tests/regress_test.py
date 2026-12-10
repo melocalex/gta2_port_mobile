@@ -64,6 +64,29 @@ def make_root(name, player=None):
     return root
 
 
+def make_data_root(name, replace, player=None):
+    """A game root whose data/ is a tree of symlinks into the real data, except the files in `replace` ({"keyboard/eng_kb.cfg": bytes}):
+    those are real files with the given content. Lookups are case-insensitive, as in the game."""
+    root = make_root(name, player)
+    os.unlink(root + "/data")
+    want = {k.lower(): v for k, v in replace.items()}
+
+    def build(src, dst, rel):
+        os.makedirs(dst, exist_ok=True)
+        for entry in sorted(os.listdir(src)):
+            r = (rel + "/" + entry.lower()) if rel else entry.lower()
+            if r in want:
+                with open(os.path.join(dst, entry), "wb") as f:
+                    f.write(want[r])
+            elif any(k.startswith(r + "/") for k in want):
+                build(os.path.join(src, entry), os.path.join(dst, entry), r)
+            else:
+                os.symlink(os.path.join(src, entry), os.path.join(dst, entry))
+
+    build(DATA, root + "/data", "")
+    return root
+
+
 def run(name, frames=300, script=None, keyscript=None, district=None, shots=(), env=None, root=None, limit=240, padkeys=True,
         binary=None):
     root = root or make_root(name)
@@ -258,6 +281,33 @@ def saves_read_only_player_dir_is_named():
     r = run("rodir", frames=40, root=root, limit=60)
     need(r.rc not in (0, None), "exit code %s" % r.rc)
     need(re.search(r"cannot write player/\S+: Read-only file system", r.log), "no 'cannot write player/...: Read-only file system' line in the log")
+
+
+@test
+def keyboard_cfg_empty_or_short_stops_with_a_message():
+    """An empty or cut-off keyboard/ENG_KB.cfg made the start-up loop for ever (and smash the stack); SIGTERM did not stop it."""
+    orig = open(os.path.join(DATA, "Keyboard", "ENG_KB.cfg"), "rb").read()
+    for what, cut in (("empty", 0), ("half", len(orig) // 2)):
+        root = make_data_root("kb_" + what, {"keyboard/eng_kb.cfg": orig[:cut]})
+        r = run("kb_" + what, frames=40, root=root, limit=25)
+        need(not r.timeout, "%s ENG_KB.cfg: still running after 25 s (the start-up loop)" % what)
+        need(r.rc not in (0, None) and "ends too early" in r.log, "%s ENG_KB.cfg: exit code %s, no message that names the file" % (what, r.rc))
+        need("eng_kb.cfg" in r.log.lower(), "%s ENG_KB.cfg: the message does not name the file" % what)
+
+
+@test
+def damaged_picture_header_does_not_crash():
+    """One flipped byte in the header of a front-end picture (the width) sent gbh_LoadImage past the end of its buffer."""
+    tga = bytearray(open(os.path.join(DATA, "frontend", "1_Options.tga"), "rb").read())
+    # (the picture is 278x480 with 26 spare bytes at the end: a wider picture or a longer id does not fit; a lower height does)
+    for what, byte, rejected in (("width", 12, True), ("idlen", 0, True), ("height", 14, False)):
+        bad = bytearray(tga)
+        bad[byte] ^= 0xFF
+        root = make_data_root("tga_" + what, {"frontend/1_options.tga": bytes(bad)})
+        r = run("tga_" + what, frames=100, root=root, limit=60)
+        need("[crash]" not in r.log and not r.timeout, "flipped %s byte: crashed or hung (exit code %s)" % (what, r.rc))
+        need(r.rc == 0 and r.done_frames() == 100, "flipped %s byte: exit code %s" % (what, r.rc))
+        need(("picture rejected" in r.log) == rejected, "flipped %s byte: the damaged picture was %sreported" % (what, "not " if rejected else ""))
 
 
 def run_signalled(name, sig, after=8, wait=20, env=None, live=False):

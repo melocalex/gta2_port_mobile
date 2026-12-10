@@ -490,6 +490,12 @@ std::map<FILE*, PendingWrite>& Pending()
     static std::map<FILE*, PendingWrite> m;
     return m;
 }
+// the path of every stream open for reading (for the message when a data file ends too early)
+std::map<FILE*, std::string>& ReadNames()
+{
+    static std::map<FILE*, std::string> m;
+    return m;
+}
 } // namespace
 
 FILE* gta2_fopen(const char* path, const char* mode)
@@ -502,6 +508,10 @@ FILE* gta2_fopen(const char* path, const char* mode)
     if (f && atomic)
     {
         Pending()[f] = {target, norm};
+    }
+    if (f && strchr(mode, 'r'))
+    {
+        ReadNames()[f] = norm;
     }
     if (f && strchr(mode, 'r') && !strchr(mode, '+'))
     {
@@ -529,6 +539,7 @@ FILE* gta2_fopen(const char* path, const char* mode)
 
 int gta2_fclose(FILE* f)
 {
+    ReadNames().erase(f);
     auto it = Pending().find(f);
     if (it == Pending().end())
     {
@@ -621,6 +632,36 @@ void gta2_port_check_saves()
 int gta2_remove(const char* path)
 {
     return remove(NormalisePath(path).c_str());
+}
+
+// fgetc is linked as __wrap_fgetc (-Wl,--wrap=fgetc). The engine's keyboard-layout reader loops on fgetc without looking
+// for the end of the file and writes what it reads into a 16-character buffer, so an empty or cut-off keyboard/ENG_KB.cfg
+// made it spin for ever and smash the stack. No legitimate reader asks for a character after the end twice, let alone
+// eight times: stop with a message that names the file. Exit code 26 is the engine's "end of file in text string".
+int __real_fgetc(FILE* f);
+int __wrap_fgetc(FILE* f)
+{
+    static FILE* last = nullptr;
+    static int eofs = 0;
+    const int c = __real_fgetc(f);
+    if (f != last)
+    {
+        last = f;
+        eofs = 0;
+    }
+    if (c != EOF)
+    {
+        eofs = 0;
+        return c;
+    }
+    if (++eofs > 8)
+    {
+        auto it = ReadNames().find(f);
+        fprintf(stderr, "Fatal Error 26: the file %s ends too early (empty, cut off or damaged): copy it again from your game\n",
+                it != ReadNames().end() ? it->second.c_str() : "(unknown)");
+        exit(26); // through atexit: SDL_Quit gives the screen back
+    }
+    return c;
 }
 
 // Path normalisation for other port layers (e.g. audio streams).
