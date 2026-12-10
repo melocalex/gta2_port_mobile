@@ -1,6 +1,8 @@
 #!/bin/sh
-# Hard rule of this project: no game data, no derived assets, no gta2_re source tree, no installer files, no personal
-# paths or secrets in the repository or in a release. Fails (exit 1) when anything is found.
+# Hard rule of this project: no game data files, no extracted assets, no gta2_re source tree, no installer files, no
+# personal paths or secrets in the repository or in a release. Fails (exit 1) when anything is found.
+# One narrow exception: the repository (never a release archive) may hold screenshots, frames that the port rendered,
+# as PNG files under docs/img/screens/, for the README.
 #
 #   sh scripts/check_no_game_data.sh                      checks the repository (tracked and untracked, not ignored)
 #   sh scripts/check_no_game_data.sh --zip release.zip    checks the contents of a release archive
@@ -12,8 +14,10 @@ bad() { echo "FAIL: $*"; FAILS=$((FAILS + 1)); }
 SCAN=$(mktemp -d "${TMPDIR:-/tmp}/gta2check.XXXXXX") || exit 2
 trap 'rm -rf "$SCAN"' EXIT INT TERM
 
+INZIP=0
 if [ "${1:-}" = "--zip" ]; then
   [ -f "${2:-}" ] || { echo "usage: $0 [--zip file.zip]" >&2; exit 2; }
+  INZIP=1
   MODE="release archive $2"
   unzip -q "$2" -d "$SCAN/tree" || { echo "cannot unpack $2" >&2; exit 2; }
   ROOT=$SCAN/tree
@@ -40,6 +44,7 @@ while IFS= read -r f; do
     *.mp4|*.mov|*.webm|*.avi|*.mkv|*.gif|*.bmp|*.ppm|*.rgb565|*.jpg|*.jpeg|*.png|*.zip|*.7z|*.rar|*.iso|*.bin|*.o|*.a|*.so|*.mipsel )
       allowed=0
       for a in $ALLOWED_BINARIES; do [ "$f" = "$a" ] && allowed=1; done
+      case "$f" in docs/img/screens/*.png) [ "$INZIP" = 0 ] && allowed=1 ;; esac
       [ "$allowed" = 1 ] || bad "image, video, archive or binary file that is not on the allow-list: $f" ;;
   esac
   case "$f" in
@@ -49,6 +54,10 @@ while IFS= read -r f; do
 done < "$SCAN/files"
 
 # 2. the allow-listed binaries must be what they claim
+for s in $(grep '^docs/img/screens/.*\.png$' "$SCAN/files"); do
+  [ -f "$ROOT/$s" ] || continue
+  head -c 8 "$ROOT/$s" | od -An -c | grep -q 'P   N   G' || bad "$s is not a PNG"
+done
 for a in $ALLOWED_BINARIES; do
   [ -f "$ROOT/$a" ] || continue
   case "$a" in
