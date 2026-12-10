@@ -4,6 +4,7 @@
 #include <stdio.h>
 
 #include "Car_BC.hpp"
+#include "CarInfo_808.hpp"
 #include "Game_0x40.hpp"
 #include "Ped.hpp"
 #include "Player.hpp"
@@ -41,6 +42,15 @@ int gta2_dev_spawn_car(int model, int dx, int dy, int rot)
     Sprite* s = ped ? PlayerSprite(ped) : nullptr;
     if (!s || !gCar_6C_677930)
     {
+        return 0;
+    }
+    // Models without data in this district's style (placeholder slots: 9, 15, 20, 43, 87, 88, 200 ...) and the ones that
+    // need a rail (trains 59-61, the boxcar 6) crashed the game: refuse them instead.
+    const bool hasData = model >= 0 && model < 256 && gCarInfo_808_678098 && gCarInfo_808_678098->field_0_ptr_array[model] &&
+        gCarInfo_808_678098->field_404_model_physics_array[model];
+    if (!hasData || model == 6 || (model >= 59 && model <= 61))
+    {
+        fprintf(stderr, "[dev] spawncar: model %d has no usable car data here: refused\n", model);
         return 0;
     }
     Car_BC* car = gCar_6C_677930->SpawnCarAt_446230(s->field_14_xy.x + Fix16(dx), s->field_14_xy.y + Fix16(dy), s->field_1C_zpos, Ang16(rot),

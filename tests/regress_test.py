@@ -169,6 +169,19 @@ def f4_l2_does_not_leave_handbrake_stuck():
     need(s is not None and s > 0.8 * c, "with L2 the car does not accelerate (speed %s, control %s): handbrake stuck" % (s, c))
 
 
+@test
+def dev_spawncar_refuses_models_that_crash():
+    """DEV:spawncar on a placeholder model or a train crashed the game (a test aid, but a crash hides what a test is after)."""
+    bad = [9, 15, 20, 43, 87, 88, 200, 6, 59, 60, 61]
+    script = ",".join("%d:DEV:spawncar/%d/2/0/0" % (40 + 4 * i, m) for i, m in enumerate(bad))
+    script += ",120:DEV:spawncar/10/2/0/0,140:DEV:state"
+    r = run("spawn", frames=160, district="wil", script=script)
+    need("[crash]" not in r.log, "crash: " + (re.findall(r"\[crash\].*", r.log) or [""])[0][:100])
+    need(r.rc == 0 and r.done_frames() == 160, "exit code %s, %s frames" % (r.rc, r.done_frames()))
+    need(r.log.count("refused") == len(bad), "%d of %d models refused" % (r.log.count("refused"), len(bad)))
+    need("spawncar model 10 at +(2,0) -> 1" in r.log, "a normal model (10) was not spawned")
+
+
 def run_signalled(name, sig, after=8, wait=20, env=None, live=False):
     """Starts a real-time district run, sends `sig` to the process after `after` seconds; returns (rc, log, seconds the exit took).
     live=True: live mode (frames on stdout, pad events on stdin); the reader of stdout goes away instead of a signal."""
