@@ -1,0 +1,7 @@
+gta2_re (https://github.com/CriminalRETeam/gta2_re), commit 02de8beeb766644417f195d360eba33af0ee491f.
+Checked 2026-12-10: no LICENSE file at the repository root; GitHub API reports license = null; the README states no terms;
+a search of the repository's issues for "licen" and "copyright" finds nothing. The project is a matching decompilation of
+Take-Two's gta2.exe 10.5 (it aims to compile back to byte-identical machine code), so its source is a reconstruction of
+copyrighted code. Without a licence grant, the default is: no permission to copy, modify or redistribute.
+gta2.mipsel in this package is compiled from that source. It is a derivative of unlicensed, Take-Two-derived source.
+The publisher has chosen to release it anyway, at their own risk, and will remove it on request of the rights holders.

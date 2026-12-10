@@ -1,0 +1,7 @@
+Summary (not the text) of the end-user licence agreement that the 2004 freeware GTA2 installer displays
+(Take-Two Interactive Software, Inc. and affiliates, "the Owner"):
+- you may use one copy of the software for personal use on one home or portable computer;
+- the Owner keeps all rights in the software and its content (code, art, audio, music, characters, stories, ...);
+- you may not copy, reproduce or distribute the software or its materials, nor modify them or prepare derivative copies;
+- in capital letters: you may not reverse engineer, decompile or disassemble the software or its materials.
+The free download does not change these terms. This port ships none of the game's content; you supply your own copy.

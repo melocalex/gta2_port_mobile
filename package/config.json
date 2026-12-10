@@ -1,0 +1,29 @@
+{
+  "$schema": "./../../docs/info/schemas/config/v1.schema.json",
+  "schema_version": 1,
+  "id": "gta2",
+  "name": "GTA2 (experimental)",
+  "launcher": "GTA2.sh",
+  "launch": {
+    "type": "native",
+    "binary": "gta2.mipsel"
+  },
+  "required_file_sets": [
+    [
+      "gamedata/data/fstyle.sty",
+      "gamedata/data/e.gxt",
+      "gamedata/data/nyc.gci",
+      "gamedata/data/wil.sty",
+      "gamedata/data/wil.gmp",
+      "gamedata/data/wil.scr",
+      "gamedata/data/ste.sty",
+      "gamedata/data/ste.gmp",
+      "gamedata/data/ste.scr",
+      "gamedata/data/bil.sty",
+      "gamedata/data/bil.gmp",
+      "gamedata/data/bil.scr"
+    ]
+  ],
+  "setup_guide": "docs/setup/gta2.md",
+  "setup_guide_url": "https://github.com/melocalex/gta2_port_mobile/blob/main/package/docs/setup/gta2.md"
+}

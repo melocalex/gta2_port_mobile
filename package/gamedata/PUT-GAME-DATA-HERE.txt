@@ -1,0 +1,14 @@
+Put the "data" folder of YOUR OWN copy of Grand Theft Auto 2 in this folder, so that you get gamedata/data/...
+
+  roms/ports/gta2/
+  +-- gamedata/
+      +-- PUT-GAME-DATA-HERE.txt     (this note, can stay)
+      +-- FILE-LIST.txt              (the exact files the engine opens, with sizes)
+      +-- data/                      <- copy your game's data folder here (about 382 MB; 32 MB is the minimum)
+          +-- wil.sty, wil.gmp, wil.scr, ste.sty, ..., e.gxt, fstyle.sty, nyc.gci
+          +-- frontend/*.tga, wil/*.scr, ste/*.scr, bil/*.scr, keyboard/ENG_KB.cfg, attract/attr1.rep ...
+
+The game is the 2004 freeware release (version 10.5) that Rockstar published for PC. It is not included here, and
+nobody may include it: copy it from your own installation or your own installer.
+This port is experimental and has NOT been tested on a real handheld.
+Setup guide: https://github.com/melocalex/gta2_port_mobile/blob/main/package/docs/setup/gta2.md
