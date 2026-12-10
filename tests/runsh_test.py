@@ -3,7 +3,9 @@
 # container, started by tests/runsh_test.sh. Builds a small TreeFrogUI-like tree in /mnt/sdcard, runs the launcher from it
 # under qemu (three substitutions, as in scripts/test_release.sh: the binary runs through qemu, the video driver is
 # "dummy", and the firmware's port_check.sh is a stand-in) and prints PASS/FAIL per test; exit status 1 when one failed.
+import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -131,6 +133,33 @@ def unwritable_log_does_not_stop_the_game():
     os.rmdir(P + "/log.txt")
     need(rc == 0, "exit code %s" % rc)
     need(os.path.exists(P + "/gamedata/player/hiscores.hsc"), "the game did not run (no save files were made)")
+
+
+@test
+def checked_names_are_spelled_as_in_the_real_data_folder():
+    """TreeFrogUI's checker looks each file up exactly as spelled: on a case-sensitive card "wil.scr" does not find "wil.SCR" and
+    the launcher would refuse to start. Every name in run.sh, config.json and FILE-LIST.txt must exist in the data folder with
+    exactly this case (a directory listing, not a lookup: the host's mount may ignore case)."""
+    def exact(rel):
+        cur = "/gamedata"
+        for comp in rel.split("/"):
+            if comp not in os.listdir(cur):
+                return False
+            cur = os.path.join(cur, comp)
+        return True
+
+    pkg = os.path.dirname(RUNSH)
+    names = {"run.sh": re.findall(r"gamedata/data/([^\s\"]+)", open(RUNSH).read())}
+    cfg = os.path.join(pkg, "config.json")
+    if os.path.exists(cfg):
+        names["config.json"] = [i.split("gamedata/data/", 1)[1] for g in json.load(open(cfg))["required_file_sets"] for i in g]
+    lst = os.path.join(pkg, "gamedata", "FILE-LIST.txt")
+    if os.path.exists(lst):
+        names["FILE-LIST.txt"] = [m.group(1) for m in (re.match(r"\s*\d+\s+gamedata/data/(\S+)", l) for l in open(lst)) if m]
+    need(len(names["run.sh"]) >= 42, "run.sh checks only %d files" % len(names["run.sh"]))
+    for where, lst_ in names.items():
+        wrong = [n for n in lst_ if not exact(n)]
+        need(not wrong, "%s: not spelled as in the data folder: %s" % (where, ", ".join(wrong)))
 
 
 def main():

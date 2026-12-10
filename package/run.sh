@@ -16,8 +16,8 @@ COMMON="gamedata/data/e.gxt gamedata/data/fstyle.sty gamedata/data/nyc.gci gamed
  gamedata/data/frontend/GameComplete.tga gamedata/data/frontend/LevelComplete.tga gamedata/data/frontend/MPLose.tga
  gamedata/data/frontend/Mask.tga gamedata/data/frontend/Mask2.tga gamedata/data/frontend/Mask3.tga
  gamedata/data/frontend/PlayerDead.tga"
-DISTRICTS="gamedata/data/wil.sty gamedata/data/wil.gmp gamedata/data/wil.scr
- gamedata/data/ste.sty gamedata/data/ste.gmp gamedata/data/ste.scr
+DISTRICTS="gamedata/data/wil.sty gamedata/data/wil.gmp gamedata/data/wil.SCR
+ gamedata/data/ste.sty gamedata/data/ste.gmp gamedata/data/ste.SCR
  gamedata/data/bil.sty gamedata/data/bil.gmp gamedata/data/bil.scr"
 # shellcheck disable=SC2086
 if ! /mnt/sdcard/cubegm/port_check.sh \

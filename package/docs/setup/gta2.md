@@ -30,8 +30,8 @@ roms/ports/gta2/
     ├── FILE-LIST.txt
     ├── player/                  # your saves, made by the game
     └── data/                    # <- your copy of the game's data folder
-        ├── wil.sty  wil.gmp  wil.scr  wil/*.scr          # Downtown
-        ├── ste.sty  ste.gmp  ste.scr  ste/*.scr          # Residential
+        ├── wil.sty  wil.gmp  wil.SCR  wil/*.SCR          # Downtown
+        ├── ste.sty  ste.gmp  ste.SCR  ste/*.SCR          # Residential
         ├── bil.sty  bil.gmp  bil.scr  bil/*.scr          # Industrial
         ├── e.gxt  fstyle.sty  nyc.gci  test1.seq
         ├── frontend/*.tga  Keyboard/ENG_KB.cfg  attract/attr1.rep ...

@@ -5,8 +5,8 @@ Put the "data" folder of YOUR OWN copy of Grand Theft Auto 2 in this folder, so 
       +-- PUT-GAME-DATA-HERE.txt     (this note, can stay)
       +-- FILE-LIST.txt              (the exact files the engine opens, with sizes)
       +-- data/                      <- copy your game's data folder here (about 381 MiB; 32 MiB is the minimum)
-          +-- wil.sty, wil.gmp, wil.scr, ste.sty, ..., e.gxt, fstyle.sty, nyc.gci
-          +-- frontend/*.tga, wil/*.scr, ste/*.scr, bil/*.scr, Keyboard/ENG_KB.cfg, attract/attr1.rep ...
+          +-- wil.sty, wil.gmp, wil.SCR, ste.sty, ..., e.gxt, fstyle.sty, nyc.gci
+          +-- frontend/*.tga, wil/*.SCR, ste/*.SCR, bil/*.scr, Keyboard/ENG_KB.cfg, attract/attr1.rep ...
 
 The game is the 2004 freeware release (version 10.5) that Rockstar published for PC. It is not included here, and
 nobody may include it: copy it from your own installation or your own installer.
