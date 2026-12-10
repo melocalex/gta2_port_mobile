@@ -95,13 +95,14 @@ documentation and package) found the problems below. All testing was on the emul
 | L2 was bound to Left Alt; while held, the engine swallowed Space, Tab and Return, so A, X and Y were lost and a handbrake could stay set | L2 is bound to Right Alt |
 | An empty or cut-off `plyslot*.dat` or `hiscores.hsc` (battery died, card pulled) made every later start end with Fatal Error 15; a full card left a zero-length save | saves are written to `<name>.tmp` and renamed when complete (a failed write removes the temporary file); a save that is too short (under 126 bytes, `hiscores.hsc` under 3,264) is moved to `<name>.bad` at start-up with one log line |
 | An unwritable `player/` gave only "Install Next freeloader episode please" and exit 16 | the log also says `cannot write <path>: <reason>` |
-| An empty or cut-off `keyboard/ENG_KB.cfg` made the start-up loop for ever (SIGTERM did not stop it) and overwrite the stack | the start stops after 8 reads past the end with a message that names the file, exit code 26 |
+| An empty or cut-off `keyboard/ENG_KB.cfg` made the start-up loop for ever (SIGTERM did not stop it) and overwrite the stack; an empty `test1.seq` made a game start loop for ever (v0.1.0 ended with Fatal Error 15 on that file by chance) | a data file of length 0 (a copy to the card that was cut off; the real data folder has none) ends the program at once with `empty data file: <path>` in the log, exit code 26; a stage list (`*.seq`) that is blank or all NUL bytes is stopped the same way (`no stage list`); a file that is cut off in the middle is stopped by a guard on `fgetc` after 8 reads past the end, with a message that names the file, exit code 26 |
 | One damaged byte in a front-end picture header made the loader read far outside its buffer (crash, exit 139) | the picture is rejected with a log line (width and height up to 1024, the data must fit the file) and left out |
 | The light tables of a lit palette were cached by the palette's address; a palette freed and registered again (the next district) could be drawn with the colours of the old one | the cache entry is dropped when a palette is freed or replaced (unit test; a two-district run through the front end could not be reached, see below) |
 | Every polygon was drawn half a pixel up and to the left (an offset inherited from the WebGL renderer): a full-screen picture never painted its last row and column | no offset. Compared on scene and menu frames: the menu pictures shift by exactly 1 pixel and now reach the last row; scenes shift by about half a pixel; no seam, gap or other artefact was found (looked at and pixel-compared on Downtown, Residential, Industrial, the menu and the credits picture). On the menu and credits pictures the move is exactly 1 pixel and the last row and column are now painted (credits: 0 of 480 last-column pixels non-black before, 477 now). Scene polygons and HUD sprites move by 0 or 1 pixel per axis with their shapes kept (the hearts: 3% of their pixels differ after the move); text drawn 1:1 is cleaner, because the old half-pixel offset resampled it |
 | `timeGetTime` saturated after 49.7 days of uptime | it wraps modulo 2^32 like the Win32 tick count |
 | The crash handler recursed (about 1,500 times) when the heap was damaged and printed no backtrace | a second crash inside the handler ends the program; one `backtrace()` call at start-up loads what it needs; the handler calls `SDL_Quit` before it exits (to give the console back; only the dummy video driver was exercised, not `fbcon`) |
 | The video target was sized from the request, not from the surface SDL returned | it uses the real size (a log line says when they differ) |
+| The launcher spelled `wil.scr` and `ste.scr` in lower case; the release has `wil.SCR` and `ste.SCR` (and `bil.scr`), so a case-sensitive card would have refused to start (a FAT card does not care) | `run.sh`, `config.json`, `FILE-LIST.txt` and the guides spell every checked file as the release does; `tests/runsh_test.py` compares them with a directory listing |
 | `run.sh`: a read-only or full card ended the script before the game started; a SIGTERM to the script left the game running and wrote no `EXIT CODE:` line; it checked 12 of the 109 required files | the log falls back to `/dev/null`; the game runs in the background and gets the signal; it checks the 33 files every start needs plus the 9 district files |
 | SIGHUP killed the process without leaving; a broken pipe in live mode killed it with SIGPIPE; a real Esc key quit the port; held keys stayed held when SDL's input focus was lost | SIGHUP quits cleanly, SIGPIPE is ignored, Esc is ignored (Select + Start quits), focus loss releases the keys |
 | `DEV:spawncar` (a test aid) crashed on 11 models | refused with a log line |
@@ -142,7 +143,7 @@ which is bit-identical to the incremental development build):
   frames. Missions beyond the first minutes, the Bonus stages and other languages were not played.
 - Exit codes. The `EXIT CODE:` line of `run.sh` is the process status. 0: normal end (Select + Start, the original's quit,
   SIGTERM, SIGINT or SIGHUP); 1: SDL could not start or give a video mode; 2: the game root is unusable; 26: a data file
-  ends too early (see above); 139: crash (the handler prints `[crash]`, registers and a backtrace); 128 + n: killed by
+  is empty or ends too early (see above); 139: crash (the handler prints `[crash]`, registers and a backtrace); 128 + n: killed by
   signal n. The engine's own `Fatal Error N` ends the program with `exit(N)`, and the status keeps only the low 8 bits:
   15 and 16 and 17 and 20 (file read failure; file not found, also printed for an unwritable `player/`; file close error,
   also a full card; file write failure) show as they are, but 7141 shows as 229, 2014 as 222, 1024 as 0 (which looks like
@@ -155,8 +156,11 @@ which is bit-identical to the incremental development build):
 - Live mode (`scripts/play-live.sh`): one stray byte on stdin shifts the 2-byte event stream for good, and at most 128
   bytes are read per frame.
 - The 320x240 internal mode garbles the HUD digits (see above); OPTIONS on the main menu does nothing.
-- **A zero-length `test1.seq` hangs the start of a game** (the front end loops in `Frontend::GetPrevUnlockedStageBonusCode`;
-  SIGTERM does not stop it, only SIGKILL). v0.1.0 ended with Fatal Error 15 on the same file. The engine reads an empty
-  file's content into a name buffer it never filled, so what happens depends on what the heap held before (an empty name in
-  v0.1.0, a stale one now): the exit code 15 was luck, the hang is the same defect with other luck. Not fixed; no real data
-  folder has an empty file (a check for empty data files at start-up would catch this and the keyboard-file case alike).
+- An empty `.seq` file is accepted by the engine itself: `Frontend::GetMainAndBonusStagesFromSeqFile` finds no stage block,
+  counts one main stage with no data, and later code that looks for an unlocked stage loops for ever (found as a hang of
+  v0.1.1 candidates; v0.1.0 happened to end with Fatal Error 15 on a file name derived from the empty list, and why the
+  later builds did not reach that open is not understood, heap layout is the suspect). This is in gta2_re, not in our shim;
+  it is not patched. Our shim stops it before the engine sees the file: a `data/*.seq` file that is empty, blank or all NUL
+  bytes (the right size, no content, what a power loss can leave) ends the start with `no stage list` or `empty data file`,
+  exit code 26. A `.seq` file that has a `MAIN` somewhere but is otherwise wrong gets the engine's own Fatal Errors (checked
+  with half-length and damaged copies).

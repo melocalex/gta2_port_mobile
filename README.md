@@ -25,7 +25,7 @@ Verified on an **emulator** (qemu-user, `-cpu 74Kf`, on a Mac, headless, scripte
 **New in v0.1.1-experimental** (details and the list of what is still open in `docs/STATUS.md`): the menu keys no longer
 replay inside the level, so Select then Play does not end in "PLAYER QUIT!"; the quit prompt's A no longer also presses
 "REPLAY PREVIOUS AREA"; OPTIONS no longer ends the program (it was exit code 126); L2 no longer blocks A, X and Y; a
-cut-off or empty save or keyboard file no longer makes every start fail or hang; saves are written atomically; damaged
+cut-off or empty save or keyboard file no longer makes every start fail or hang, and an empty data file (an interrupted copy to the card) ends the start at once with a message that names it; saves are written atomically; damaged
 front-end pictures are skipped instead of crashing; a launcher that is stopped stops the game and writes its exit code.
 Still **not tested on a real handheld**.
 

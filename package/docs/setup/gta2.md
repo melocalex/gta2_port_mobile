@@ -43,8 +43,9 @@ script of each district); if one is missing, TreeFrogUI shows its help screen wi
 `frogui/port-help/gta2.png`). The other 67 files of the minimum set (the mission scripts of the districts) are not checked
 by the launcher: if one of them is missing the engine stops when that district is started, the screen goes back to the
 launcher and the reason (for example "Fatal Error 152 ... Couldn't find a .seq file") is only in `log.txt`. File names
-are matched without regard to upper and lower case (the card is FAT); the launcher's own check spells them as in the
-release (`Keyboard/ENG_KB.cfg`).
+are matched without regard to upper and lower case (the card is FAT); the launcher's own check spells them exactly as the
+release does (`Keyboard/ENG_KB.cfg`, `wil.SCR`, `ste.SCR`, `bil.scr`). A copy to the card that was cut off leaves empty files:
+the game then stops at start-up with `empty data file: <path>` in `log.txt` (exit code 26); copy that file again.
 
 ### Minimum and optional files
 
