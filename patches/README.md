@@ -25,7 +25,7 @@ A patch is a diff, so it necessarily quotes the lines it removes and, unless mad
 |---|---|---|---|---|
 | Ours, as shipped (`-U0`) | 2 | **0** | **2** | 3 |
 | Ours with default 3 lines of context | 2 | 18 | 2 | 3 |
-| gta2-browser 0001-0009, 0012 (not shipped here; fetched) | 10 | 965 | 159 | 585 |
+| gta2-browser 0001-0009, 0012 (not shipped here; fetched) | 10 | 965 | 149 | 585 |
 
 The hunk headers of our patches also repeat one gta2_re class/function name each (`ErrorLog::~ErrorLog()`,
 `class ErrorLog`, `PedGroup::MergeWithOtherGroup_4C9B60`), and `index` lines carry blob hashes.

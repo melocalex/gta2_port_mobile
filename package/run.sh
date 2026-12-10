@@ -40,8 +40,9 @@ export LD_LIBRARY_PATH=/mnt/sdcard/cubegm/lib:/mnt/sdcard/cubegm/usr/lib:${LD_LI
 # a different present path that this build does not have yet; see docs/setup/gta2.md ("Supported devices").
 export SDL_VIDEODRIVER=fbcon
 export SDL_NOMOUSE=1
-# Input: the handheld pad arrives as the RetroArch-default keys (arrows, X, Z, S, A, Q, W, E, R, Return, Right Shift)
-# and is mapped to the game's 12 digital actions (see the controls table in docs/setup/gta2.md).
+# Input: the pad is EXPECTED (unverified) to arrive as the keys arrows, X, Z, S, A, Q, W, E, R, Return, Right Shift
+# (RetroArch desktop defaults, plus E and R for L2 and R2) and is mapped to the game's 12 digital actions (see the controls
+# table in docs/setup/gta2.md). This build does not read the firmware's /tmp/joy_key shared memory.
 export GTA2PORT_PADKEYS=1
 
 # Panel size from TreeFrogUI (written at boot); the 640x480 picture is centred when the panel is wider.
