@@ -476,10 +476,33 @@ void gta2_port_file_report(FILE* out)
     fprintf(out, "\n");
 }
 
+// Saves (everything the game writes below player/) are written to "<name>.tmp" and renamed over the real name when the
+// file was closed without an error. The engine opens the final name with "wb" and writes it in place, so a power loss or a
+// full card in the middle left a zero-length or half-length save, and the next start ended with "Fatal Error 15/17".
+namespace
+{
+struct PendingWrite
+{
+    std::string tmp, final;
+};
+std::map<FILE*, PendingWrite>& Pending()
+{
+    static std::map<FILE*, PendingWrite> m;
+    return m;
+}
+} // namespace
+
 FILE* gta2_fopen(const char* path, const char* mode)
 {
     const std::string norm = NormalisePath(path);
-    FILE* f = fopen(norm.c_str(), mode);
+    const bool writing = strchr(mode, 'w') != nullptr;
+    const bool atomic = writing && !strchr(mode, '+') && norm.compare(0, 7, "player/") == 0;
+    const std::string target = atomic ? norm + ".tmp" : norm;
+    FILE* f = fopen(target.c_str(), mode);
+    if (f && atomic)
+    {
+        Pending()[f] = {target, norm};
+    }
     if (f && strchr(mode, 'r') && !strchr(mode, '+'))
     {
         struct stat st;
@@ -488,7 +511,11 @@ FILE* gta2_fopen(const char* path, const char* mode)
             FileLog().push_back({norm, static_cast<long>(st.st_size)});
         }
     }
-    if (!f && !strchr(mode, 'w') && !strchr(mode, 'a'))
+    if (!f && (writing || strchr(mode, 'a')))
+    {
+        fprintf(stderr, "cannot write %s: %s\n", norm.c_str(), strerror(errno)); // the engine only says "Install ... episode"
+    }
+    if (!f && !writing && !strchr(mode, 'a'))
     {
         // reading a file that is not there is normal for the game (optional files); log it once per path
         static std::map<std::string, int> seen;
@@ -502,7 +529,93 @@ FILE* gta2_fopen(const char* path, const char* mode)
 
 int gta2_fclose(FILE* f)
 {
-    return fclose(f);
+    auto it = Pending().find(f);
+    if (it == Pending().end())
+    {
+        return fclose(f);
+    }
+    const PendingWrite w = it->second;
+    Pending().erase(it);
+    int err = 0;
+    if (ferror(f) || fflush(f) != 0)
+    {
+        // a short write (full card) shows here or at fclose; errno may be stale, so only a write error is believed
+        const int e = errno;
+        err = e == ENOSPC || e == EDQUOT || e == EIO || e == EFBIG || e == EROFS ? e : EIO;
+    }
+    else if (fsync(fileno(f)) != 0 && (errno == EIO || errno == ENOSPC || errno == EDQUOT))
+    {
+        err = errno; // flushed to the card, or it failed to; other errors mean "no fsync here" and are not a failure
+    }
+    if (fclose(f) != 0 && !err)
+    {
+        err = errno ? errno : EIO;
+    }
+    if (!err && rename(w.tmp.c_str(), w.final.c_str()) != 0)
+    {
+        err = errno;
+    }
+    if (err)
+    {
+        fprintf(stderr, "cannot write %s: %s\n", w.final.c_str(), strerror(err));
+        unlink(w.tmp.c_str());
+        errno = err;
+        return EOF;
+    }
+    return 0;
+}
+
+// At start-up: a save that is too short to be complete (a half-written file from before the atomic write, a copy that was
+// cut off) makes every later start end with "Fatal Error 15". Move such a file aside as <name>.bad (the game then makes a
+// fresh one) and say so in the log; remove temporary files that an interrupted write left behind.
+void gta2_port_check_saves()
+{
+    const std::string dir = NormalisePath("player");
+    DIR* d = opendir(dir.c_str());
+    if (!d)
+    {
+        return;
+    }
+    std::vector<std::string> names;
+    while (dirent* e = readdir(d))
+    {
+        names.push_back(e->d_name);
+    }
+    closedir(d);
+    for (const std::string& n : names)
+    {
+        const std::string low = Lowered(n);
+        const std::string full = dir + "/" + n;
+        if (low.size() > 4 && low.compare(low.size() - 4, 4, ".tmp") == 0)
+        {
+            unlink(full.c_str());
+            continue;
+        }
+        long expected = 0;
+        if (low.compare(0, 7, "plyslot") == 0 && low.size() > 4 && low.compare(low.size() - 4, 4, ".dat") == 0)
+        {
+            expected = 126;
+        }
+        else if (low == "hiscores.hsc")
+        {
+            expected = 3264;
+        }
+        struct stat st;
+        if (expected && stat(full.c_str(), &st) == 0 && S_ISREG(st.st_mode) && st.st_size < expected)
+        {
+            const std::string bad = full + ".bad";
+            if (rename(full.c_str(), bad.c_str()) == 0)
+            {
+                fprintf(stderr, "%s is %ld bytes (a complete file has %ld): moved aside as %s, the game starts a new one\n", full.c_str(),
+                        static_cast<long>(st.st_size), expected, bad.c_str());
+            }
+            else
+            {
+                fprintf(stderr, "%s is %ld bytes (a complete file has %ld) and cannot be moved aside: %s\n", full.c_str(),
+                        static_cast<long>(st.st_size), expected, strerror(errno));
+            }
+        }
+    }
 }
 
 int gta2_remove(const char* path)

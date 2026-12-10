@@ -142,6 +142,8 @@ def f2_quit_prompt_stays_on_results():
         need(r.state_at(f) is False, "frame %d: the game is running again (quit plus instant replay)" % f)
     need(r.shot_md5(300) and r.shot_md5(300) == r.shot_md5(420), "the results page changed between frame 300 and 420")
     need(r.state_at(700) is True, "BACK TO MAIN MENU -> Play -> Start did not lead into a new game (frame 700)")
+    left = [f for f in os.listdir(os.path.join(WORK, "f2", "player")) if f.endswith(".tmp")]
+    need(not left, "temporary save files left behind: %s" % left)
 
 
 @test
@@ -180,6 +182,82 @@ def dev_spawncar_refuses_models_that_crash():
     need(r.rc == 0 and r.done_frames() == 160, "exit code %s, %s frames" % (r.rc, r.done_frames()))
     need(r.log.count("refused") == len(bad), "%d of %d models refused" % (r.log.count("refused"), len(bad)))
     need("spawncar model 10 at +(2,0) -> 1" in r.log, "a normal model (10) was not spawned")
+
+
+PLAYER_FILES = ["plyslot%d.dat" % i for i in range(8)] + ["hiscores.hsc"]
+FULL_SIZE = {"hiscores.hsc": 3264}
+
+
+def pristine_saves():
+    """The save files a first start writes (cached in WORK): {name: bytes}"""
+    cache = WORK + "/pristine_saves"
+    if not os.path.isdir(cache):
+        r = run("pristine", frames=40)
+        need(r.rc == 0, "cannot make the reference save files: exit code %s" % r.rc)
+        shutil.copytree(WORK + "/pristine/player", cache)
+    return {fn: open(os.path.join(cache, fn), "rb").read() for fn in PLAYER_FILES}
+
+
+@test
+def saves_short_files_are_set_aside_not_fatal():
+    """A zero-length or half-length save (battery death, card pulled) made every later start end with Fatal Error 15."""
+    good = pristine_saves()
+    need(len(good["plyslot0.dat"]) == 126 and len(good["hiscores.hsc"]) == 3264, "unexpected save file sizes")
+    for fn in ("plyslot3.dat", "hiscores.hsc"):
+        for what, cut in (("zero", 0), ("half", len(good[fn]) // 2)):
+            saves = dict(good)
+            saves[fn] = good[fn][:cut]
+            saves["plyslot1.dat.tmp"] = b"left behind by an interrupted write"
+            r = run("short_%s_%s" % (fn.split(".")[0], what), frames=40, root=make_root("short_%s_%s" % (fn.split(".")[0], what), saves))
+            tag = "%s %s" % (what, fn)
+            need("Fatal Error" not in r.log and r.rc == 0 and r.done_frames() == 40,
+                 "%s: exit code %s: %s" % (tag, r.rc, (re.findall(r"Fatal Error.*", r.log) or ["no [done] line"])[0]))
+            pdir = os.path.join(WORK, "short_%s_%s" % (fn.split(".")[0], what), "player")
+            need(os.path.getsize(os.path.join(pdir, fn)) == len(good[fn]), "%s: no complete %s was made" % (tag, fn))
+            need(os.path.exists(os.path.join(pdir, fn + ".bad")), "%s: the short file was not kept as %s.bad" % (tag, fn))
+            need(r.log.count("moved aside") == 1, "%s: expected one log line about it" % tag)
+            need(not os.path.exists(os.path.join(pdir, "plyslot1.dat.tmp")), "%s: a temporary file of an interrupted write was left" % tag)
+            need(all(not f.endswith(".tmp") for f in os.listdir(pdir)), "%s: the game left a .tmp file behind" % tag)
+
+
+def small_dirs_available():
+    return os.path.isdir("/small") and os.path.isdir("/rodir")
+
+
+@test
+def saves_full_disk_leaves_no_broken_file():
+    """A full card in the middle of a save left a short file (and then every start failed). Needs the tmpfs mounts of regress_test.sh."""
+    if not small_dirs_available():
+        raise Skip("no /small and /rodir mounts (run through tests/regress_test.sh)")
+    for f in os.listdir("/small"):
+        os.unlink("/small/" + f)
+    with open("/small/fill.bin", "wb") as f:  # leaves room for about 5 of the 9 save files (tmpfs: one 4 KiB page each)
+        f.write(b"\0" * (28 * 1024))
+    root = make_root("fulldisk")
+    shutil.rmtree(root + "/player")
+    os.symlink("/small", root + "/player")
+    r = run("fulldisk", frames=40, root=root, limit=60)
+    need(r.rc not in (0, None), "the first start should fail (no room), it exited with %s" % r.rc)
+    need("No space left" in r.log, "no 'No space left' line in the log")
+    for fn in os.listdir("/small"):
+        full = FULL_SIZE.get(fn, 126)
+        need(fn == "fill.bin" or os.path.getsize("/small/" + fn) == full, "%s is %d bytes: a broken save was left behind" % (fn, os.path.getsize("/small/" + fn)))
+    os.unlink("/small/fill.bin")  # the user frees space: the next start must work
+    r = run("fulldisk2", frames=40, root=root, limit=60)
+    need(r.rc == 0 and r.done_frames() == 40, "after freeing space the game still does not start: exit code %s: %s" % (r.rc, (re.findall(r"Fatal Error.*", r.log) or [""])[0]))
+
+
+@test
+def saves_read_only_player_dir_is_named():
+    """player/ that cannot be written: the log must say so (the engine only prints 'Install Next freeloader episode')."""
+    if not small_dirs_available():
+        raise Skip("no /small and /rodir mounts (run through tests/regress_test.sh)")
+    root = make_root("rodir")
+    shutil.rmtree(root + "/player")
+    os.symlink("/rodir", root + "/player")
+    r = run("rodir", frames=40, root=root, limit=60)
+    need(r.rc not in (0, None), "exit code %s" % r.rc)
+    need(re.search(r"cannot write player/\S+: Read-only file system", r.log), "no 'cannot write player/...: Read-only file system' line in the log")
 
 
 def run_signalled(name, sig, after=8, wait=20, env=None, live=False):

@@ -848,6 +848,7 @@ bool Port_FixupUnaligned(const siginfo_t* info, ucontext_t* uc);
 void Port_UnalignedReport(FILE* f);
 extern "C" void Port_HeapReport(FILE* f);
 extern "C" void gta2_port_file_report(FILE* out);
+extern "C" void gta2_port_check_saves();
 
 static void AlarmExit(int)
 {
@@ -976,6 +977,7 @@ int main(int argc, char** argv)
         fprintf(stderr, "cannot enter game root \"%s\" (it must contain data/)\n", root);
         return 2;
     }
+    gta2_port_check_saves();
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_JOYSTICK) < 0)
     {
         fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
