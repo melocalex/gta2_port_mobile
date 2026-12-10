@@ -9,6 +9,7 @@ BIN=${1:-build/out/gta2.mipsel}
 [ -n "${GTA2_DATA:-}" ] && [ -d "$GTA2_DATA" ] || { echo "set GTA2_DATA" >&2; exit 1; }
 docker run --rm -v "$HERE":/work -v "$GTA2_DATA":/gamedata-src:ro -w /work gta2-port-build sh -c '
   set -eu
+  fail=0
   R=/dev/shm/exact; rm -rf $R; mkdir -p $R/player
   n=0
   sed -n "/^== REQUIRED/,/^== OPTIONAL/p" package/gamedata/FILE-LIST.txt | grep "gamedata/data/" | sed "s/^ *[0-9]*  gamedata\/data\///" | while IFS= read -r f; do
@@ -20,11 +21,16 @@ docker run --rm -v "$HERE":/work -v "$GTA2_DATA":/gamedata-src:ro -w /work gta2-
   GTA2PORT_OUT=/tmp/o_exact qemu-mipsel-static -cpu 74Kf -L /usr/mipsel-linux-gnu '"$BIN"' $R 2>&1 | grep -E "^\[done|crash|Fatal" || true
   GTA2PORT_OUT=/tmp/o_full qemu-mipsel-static -cpu 74Kf -L /usr/mipsel-linux-gnu '"$BIN"' /tmp/full 2>&1 | grep -E "^\[done|crash|Fatal" || true
   for fr in 00050 00300 00420; do
-    if cmp -s /tmp/o_exact/frame_$fr.bmp /tmp/o_full/frame_$fr.bmp; then echo "frame $fr: identical on exact list and full data"; else echo "frame $fr: DIFFERENT or missing"; fi
+    if [ -f /tmp/o_exact/frame_$fr.bmp ] && cmp -s /tmp/o_exact/frame_$fr.bmp /tmp/o_full/frame_$fr.bmp; then echo "frame $fr: identical on exact list and full data"; else echo "frame $fr: DIFFERENT or missing"; fail=1; fi
   done
   unset GTA2PORT_SCRIPT GTA2PORT_SHOT; export GTA2PORT_FRAMES=200
   for d in wil ste bil; do
     printf "district %s on the exact tree: " $d
-    GTA2PORT_DISTRICT=$d qemu-mipsel-static -cpu 74Kf -L /usr/mipsel-linux-gnu '"$BIN"' $R 2>&1 | grep -E "^\[done|crash|Fatal" | tr "\n" " "; echo
+    out=$(GTA2PORT_DISTRICT=$d qemu-mipsel-static -cpu 74Kf -L /usr/mipsel-linux-gnu '"$BIN"' $R 2>&1 | grep -E "^\[done|crash|Fatal" || true)
+    echo "$out" | tr "\n" " "; echo
+    case "$out" in *"[done] 200 frames"*) ;; *) echo "district $d: FAILED"; fail=1 ;; esac
+    case "$out" in *crash*|*Fatal*) echo "district $d: FAILED (crash or Fatal Error)"; fail=1 ;; esac
   done
+  [ $fail = 0 ] && echo "exact_list_test: all checks passed" || echo "exact_list_test: FAILED"
+  exit $fail
 '

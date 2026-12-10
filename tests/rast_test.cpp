@@ -203,7 +203,7 @@ static void test_arithmetic_vs_ref()
     printf("arithmetic vs reference: %d tris; flat/white/alpha/additive pixels that differ: %ld; gouraud pixels that differ: %ld (more than 2 levels: %ld)\n",
            N, exactBad, gouraudPx, gouraudBad);
     (void)covDiff; (void)st;
-    CHECK(exactBad * 20000 < (long)N * W * H / 20, "flat arithmetic differs from the reference");
+    CHECK(exactBad == 0, "flat arithmetic differs from the reference (%ld pixels)", exactBad);
     CHECK(gouraudBad == 0, "gouraud differs by more than 2 levels");
 }
 
