@@ -149,17 +149,17 @@ def checked_names_are_spelled_as_in_the_real_data_folder():
         return True
 
     pkg = os.path.dirname(RUNSH)
-    names = {"run.sh": re.findall(r"gamedata/data/([^\s\"]+)", open(RUNSH).read())}
+    names = {"run.sh": re.findall(r"gamedata/data/([^\s\";]+)", open(RUNSH).read())}
     cfg = os.path.join(pkg, "config.json")
     if os.path.exists(cfg):
         names["config.json"] = [i.split("gamedata/data/", 1)[1] for g in json.load(open(cfg))["required_file_sets"] for i in g]
     lst = os.path.join(pkg, "gamedata", "FILE-LIST.txt")
     if os.path.exists(lst):
         names["FILE-LIST.txt"] = [m.group(1) for m in (re.match(r"\s*\d+\s+gamedata/data/(\S+)", l) for l in open(lst)) if m]
-    need(len(names["run.sh"]) >= 42, "run.sh checks only %d files" % len(names["run.sh"]))
     for where, lst_ in names.items():
         wrong = [n for n in lst_ if not exact(n)]
         need(not wrong, "%s: not spelled as in the data folder: %s" % (where, ", ".join(wrong)))
+    need(len(names["run.sh"]) >= 42, "run.sh checks only %d files" % len(names["run.sh"]))
 
 
 def main():
