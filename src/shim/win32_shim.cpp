@@ -252,8 +252,12 @@ BOOL GetKeyboardLayoutNameA(LPSTR buf)
 }
 HINSTANCE ShellExecuteA(HWND, LPCSTR, LPCSTR file, LPCSTR, LPCSTR, INT)
 {
-    fprintf(stderr, "ShellExecute(%s) is not available in the browser\n", file ? file : "");
-    return reinterpret_cast<HINSTANCE>(2); // <= 32 means failure
+    // The start menu's OPTIONS entry (and F8) launches the external "GTA2 Manager.EXE"; a failure there is a Fatal Error that
+    // ends the program (exit code 126). Pretend it ran and came back: the engine posted WM_ACTIVATE(inactive) just before,
+    // which switches the menu's input off, so post the matching WM_ACTIVATE(active) or the menu would freeze.
+    fprintf(stderr, "ShellExecute(%s) is not available on this device: ignored\n", file ? file : "");
+    gta2_port_post_message(WM_ACTIVATE, WA_ACTIVE, 0);
+    return reinterpret_cast<HINSTANCE>(33); // > 32 means success
 }
 int wsprintfA(LPSTR buf, LPCSTR fmt, ...)
 {

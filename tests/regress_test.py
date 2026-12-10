@@ -1,0 +1,267 @@
+#!/usr/bin/env python3
+# Regression tests for bugs found in v0.1.0-experimental. Runs INSIDE the gta2-port-build container (python3, qemu-user),
+# started by tests/regress_test.sh:   GTA2_DATA=/path/to/your/data sh tests/regress_test.sh [path/to/gta2.mipsel] [test ...]
+#
+# Needs YOUR copy of the game data (mounted read-only at /gamedata). Every test builds a fresh game root in /dev/shm
+# (data/ = symlink to /gamedata, player/ = empty or damaged on purpose) and runs the binary headless under qemu with a
+# deterministic clock (GTA2PORT_FAKECLOCK=30) and scripted pad input. Results are judged on the game's own state
+# (`DEV:state` lines, the exit code, the log), not on pictures, except where a picture must stay unchanged.
+# Prints one PASS/FAIL/SKIP line per test and exits non-zero when a test failed. The same file runs against the old
+# release binary: a test that checks a fixed bug FAILs there.
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+BIN = os.environ.get("BIN", "/p/gta2.mipsel")
+DATA = "/gamedata"
+WORK = "/dev/shm/regress"
+QEMU = ["qemu-mipsel-static", "-cpu", "74Kf", "-L", "/usr/mipsel-linux-gnu"]
+
+
+class Result:
+    def __init__(self, rc, timeout, log, secs, shots):
+        self.rc, self.timeout, self.log, self.secs, self.shots = rc, timeout, log, secs, shots
+
+    def states(self):
+        """[(frame, True if the player exists)] from the DEV:state lines"""
+        out = []
+        for m in re.finditer(r"\[state\] frame (\d+): (no player yet|x=)", self.log):
+            out.append((int(m.group(1)), m.group(2) == "x="))
+        return out
+
+    def state_at(self, frame):
+        for f, alive in self.states():
+            if f == frame:
+                return alive
+        return None
+
+    def speed_at(self, frame):
+        m = re.search(r"\[state\] frame %d: .* speed=([-0-9.]+)" % frame, self.log)
+        return float(m.group(1)) if m else None
+
+    def done_frames(self):
+        m = re.search(r"\[done\] (\d+) frames presented", self.log)
+        return int(m.group(1)) if m else None
+
+    def shot_md5(self, frame):
+        return self.shots.get(frame)
+
+
+def make_root(name, player=None):
+    root = os.path.join(WORK, name)
+    shutil.rmtree(root, ignore_errors=True)
+    os.makedirs(root)
+    os.symlink(DATA, root + "/data")
+    os.makedirs(root + "/player")
+    if player:
+        for fn, data in player.items():
+            with open(root + "/player/" + fn, "wb") as f:
+                f.write(data)
+    return root
+
+
+def run(name, frames=300, script=None, keyscript=None, district=None, shots=(), env=None, root=None, limit=240, padkeys=True,
+        binary=None):
+    root = root or make_root(name)
+    e = dict(os.environ)
+    e.update({"GTA2PORT_FAKECLOCK": "30", "SDL_VIDEODRIVER": "dummy", "GTA2PORT_FRAMES": str(frames),
+              "GTA2PORT_OUT": WORK + "/shots_" + name})
+    if padkeys:
+        e["GTA2PORT_PADKEYS"] = "1"
+    if script:
+        e["GTA2PORT_SCRIPT"] = script
+    if keyscript:
+        e["GTA2PORT_KEYSCRIPT"] = keyscript
+        e["GTA2PORT_LOGKEYS"] = "1"
+    if district:
+        e["GTA2PORT_DISTRICT"] = district
+    if shots:
+        e["GTA2PORT_SHOT"] = ",".join(str(s) for s in shots)
+    if env:
+        e.update(env)
+    shutil.rmtree(e["GTA2PORT_OUT"], ignore_errors=True)
+    t0 = time.time()
+    try:
+        p = subprocess.run(QEMU + [binary or BIN, root], env=e, capture_output=True, text=True, errors="replace", timeout=limit,
+                           stdin=subprocess.DEVNULL)
+        rc, to, log = p.returncode, False, p.stderr + p.stdout
+    except subprocess.TimeoutExpired as ex:
+        rc, to = None, True
+        log = ex.stderr.decode(errors="replace") if isinstance(ex.stderr, bytes) else (ex.stderr or "")
+    sh = {}
+    d = e["GTA2PORT_OUT"]
+    if os.path.isdir(d):
+        for fn in os.listdir(d):
+            m = re.match(r"frame_(\d+)\.bmp", fn)
+            if m:
+                sh[int(m.group(1))] = hashlib.md5(open(os.path.join(d, fn), "rb").read()).hexdigest()
+    return Result(rc, to, log, time.time() - t0, sh)
+
+
+# ---------------------------------------------------------------------------------------------------------- tests
+TESTS = []
+
+
+def test(fn):
+    TESTS.append(fn)
+    return fn
+
+
+class Skip(Exception):
+    pass
+
+
+def need(cond, msg):
+    if not cond:
+        raise AssertionError(msg)
+
+
+@test
+def f1_select_then_play():
+    """Select (back) then Play must start the game: the menu keys are not replayed inside the level ("PLAYER QUIT!")."""
+    r = run("f1", frames=340, script="60:A:tap,80:SELECT:tap,100:A:tap,120:A:tap,200:DEV:state,260:DEV:state,320:DEV:state")
+    need(not r.timeout, "timeout")
+    for f in (200, 260, 320):
+        need(r.state_at(f) is True, "frame %d: no player (the game was left again: results page / quit prompt)" % f)
+
+
+@test
+def f2_quit_prompt_stays_on_results():
+    """Enter -> "Is that it?" -> A in the front-end flow: the results page stays; BACK TO MAIN MENU leads to the menu and
+    a second game can be started (the Return that confirmed the quit must not also press REPLAY PREVIOUS AREA)."""
+    s = ("60:A:tap,100:A:tap,140:A:tap,240:DEV:state,250:SELECT:tap,270:A:tap,300:DEV:state,360:DEV:state,420:DEV:state,"
+         "430:DPAD_DOWN:tap,450:A:tap,520:A:tap,600:A:tap,700:DEV:state")
+    r = run("f2", frames=720, script=s, shots=(300, 420))
+    need(not r.timeout, "timeout")
+    need(r.state_at(240) is True, "the game did not start (frame 240)")
+    for f in (300, 360, 420):
+        need(r.state_at(f) is False, "frame %d: the game is running again (quit plus instant replay)" % f)
+    need(r.shot_md5(300) and r.shot_md5(300) == r.shot_md5(420), "the results page changed between frame 300 and 420")
+    need(r.state_at(700) is True, "BACK TO MAIN MENU -> Play -> Start did not lead into a new game (frame 700)")
+
+
+@test
+def f3_options_is_not_fatal():
+    """OPTIONS used to end the program with Fatal Error 126 (ShellExecute of GTA2 Manager.EXE failed)."""
+    r = run("f3", frames=320, script="60:DPAD_DOWN:tap,80:A:tap,120:DPAD_UP:tap,140:A:tap,180:A:tap,220:A:tap,300:DEV:state")
+    need(not r.timeout, "timeout")
+    need("Fatal Error" not in r.log, "Fatal Error in the log: " + (re.findall(r"Fatal Error.*", r.log) or [""])[0])
+    need(r.rc == 0, "exit code %s" % r.rc)
+    need(r.done_frames() == 320, "the run ended early (%s frames)" % r.done_frames())
+    need(r.state_at(300) is True, "the menu did not work after OPTIONS (Play did not start a game)")
+    r = run("f3b", frames=300, script="60:DPAD_DOWN:tap,80:A:tap,120:DPAD_DOWN:tap,140:A:tap")  # OPTIONS, then QUIT (credits)
+    need(r.rc == 0 and "Fatal Error" not in r.log, "OPTIONS then QUIT: exit code %s" % r.rc)
+
+
+@test
+def f4_l2_does_not_leave_handbrake_stuck():
+    """L2 was bound to Left Alt: while it was held the engine swallowed the key-up of X (handbrake), which then stayed set."""
+    head = "20:DEV:roadtest/10/20,45:DEV:spawncar/10/1/0/0,60:A:tap,90:X:down"
+    tail = "120:DPAD_UP:down,230:DEV:state"
+    ctl = run("f4ctl", frames=240, district="wil", script="%s,105:X:up,%s" % (head, tail))
+    l2 = run("f4l2", frames=240, district="wil", script="%s,100:L2:down,105:X:up,110:L2:up,%s" % (head, tail))
+    c, s = ctl.speed_at(230), l2.speed_at(230)
+    need(c is not None and c > 0.1, "control run does not drive (speed %s)" % c)
+    need(s is not None and s > 0.8 * c, "with L2 the car does not accelerate (speed %s, control %s): handbrake stuck" % (s, c))
+
+
+def run_signalled(name, sig, after=8, wait=20, env=None, live=False):
+    """Starts a real-time district run, sends `sig` to the process after `after` seconds; returns (rc, log, seconds the exit took).
+    live=True: live mode (frames on stdout, pad events on stdin); the reader of stdout goes away instead of a signal."""
+    import signal as sg
+    root = make_root(name)
+    e = dict(os.environ)
+    e.update({"SDL_VIDEODRIVER": "dummy", "GTA2PORT_DISTRICT": "wil"})
+    if live:
+        e["GTA2PORT_LIVE"] = "1"
+    if env:
+        e.update(env)
+    p = subprocess.Popen(QEMU + [BIN, root], env=e, stdin=subprocess.PIPE if live else subprocess.DEVNULL,
+                         stdout=subprocess.PIPE if live else subprocess.DEVNULL, stderr=subprocess.PIPE, text=False)
+    time.sleep(after)
+    if p.poll() is not None:
+        return p.returncode, p.stderr.read().decode(errors="replace"), -1.0
+    t0 = time.time()
+    if live:
+        p.stdout.read(1000)  # frames are flowing
+        p.stdout.close()     # the viewer dies: the next frame write meets a broken pipe (p.stdin stays open)
+    else:
+        p.send_signal(getattr(sg, sig))
+    try:
+        rc = p.wait(timeout=wait)
+    except subprocess.TimeoutExpired:
+        p.kill()
+        rc = None
+    return rc, p.stderr.read().decode(errors="replace"), time.time() - t0
+
+
+@test
+def sighup_ends_the_run_cleanly():
+    """SIGHUP killed the process on the spot (no SDL_Quit, no log line); it now leaves like on SIGTERM."""
+    rc, log, secs = run_signalled("sighup", "SIGHUP")
+    need(rc == 0 and "[done]" in log, "exit code %s after SIGHUP, [done] line: %s" % (rc, "[done]" in log))
+
+
+@test
+def sigterm_ends_the_run_cleanly():
+    rc, log, secs = run_signalled("sigterm", "SIGTERM")
+    need(rc == 0 and "[done]" in log, "exit code %s after SIGTERM, [done] line: %s" % (rc, "[done]" in log))
+
+
+@test
+def live_viewer_death_is_not_a_crash():
+    """Live mode: when the reader of the frames dies, the next write used to kill the game with SIGPIPE."""
+    rc, log, secs = run_signalled("sigpipe", None, live=True)
+    need(rc == 0 and "[done]" in log, "exit code %s after the viewer went away, [done] line: %s" % (rc, "[done]" in log))
+
+
+def keyscript_supported():
+    r = run("keyprobe", frames=70, keyscript="20:x:tap")
+    return "[keyscript]" in r.log
+
+
+@test
+def keyscript_select_start_quits_through_the_real_key_path():
+    """GTA2PORT_KEYSCRIPT pushes real SDL key events: Right Shift + Return (Select + Start) held 15 frames quit; shorter does not."""
+    if not keyscript_supported():
+        raise Skip("this binary has no GTA2PORT_KEYSCRIPT")
+    r = run("combo", frames=600, keyscript="100:rshift:down,100:return:down")
+    need(r.rc == 0 and r.done_frames() is not None and 100 < r.done_frames() < 140, "did not quit after the combo (%s frames)" % r.done_frames())
+    r = run("combo_short", frames=200, keyscript="100:rshift:down,100:return:down,108:rshift:up,108:return:up")
+    need(r.done_frames() == 200, "quit although the combo was released after 8 frames")
+
+
+@test
+def keyscript_real_escape_is_ignored_under_padkeys():
+    """A real Esc key must not quit while the pad layer is on (Select + Start is the quit path)."""
+    if not keyscript_supported():
+        raise Skip("this binary has no GTA2PORT_KEYSCRIPT")
+    r = run("esc", frames=200, keyscript="100:escape:tap")
+    need(r.done_frames() == 200, "the port quit on a real Escape key (%s frames)" % r.done_frames())
+
+
+def main():
+    names = sys.argv[1:]
+    todo = [t for t in TESTS if not names or any(n in t.__name__ for n in names)]
+    os.makedirs(WORK, exist_ok=True)
+    failed = 0
+    for t in todo:
+        t0 = time.time()
+        try:
+            t()
+            print("PASS %s (%.0f s)" % (t.__name__, time.time() - t0), flush=True)
+        except Skip as ex:
+            print("SKIP %s: %s" % (t.__name__, ex), flush=True)
+        except AssertionError as ex:
+            failed += 1
+            print("FAIL %s: %s" % (t.__name__, ex), flush=True)
+    print("%d test(s), %d failed" % (len(todo), failed))
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

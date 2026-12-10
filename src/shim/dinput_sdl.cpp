@@ -41,6 +41,10 @@ BYTE gKeys[256];
 // Keys pressed since the last state read: a tap shorter than one game frame
 // still reads as down once (the game polls key state once per frame).
 BYTE gLatched[256];
+// Keys that were down (or tapped) when a keyboard device was acquired. The menus detect a press as "down now, not down
+// last frame", and start with "not down", so the key that left the game (A = Return confirms the quit prompt) would
+// otherwise also press the menu's highlighted entry. Such a key reads as up until it has been released.
+BYTE gHeldMask[256];
 std::deque<DIDEVICEOBJECTDATA> gKeyEvents;
 LONG gMouseDX = 0, gMouseDY = 0, gMouseDZ = 0;
 BYTE gMouseButtons[4];
@@ -110,6 +114,14 @@ class WebDevice final : public IDirectInputDevice2A
     HRESULT Acquire() override
     {
         gInputStats[3]++;
+        if (mKind == Kind::Keyboard && !mAcquired)
+        {
+            for (int i = 0; i < 256; ++i)
+            {
+                gHeldMask[i] = gKeys[i] | gLatched[i];
+            }
+            memset(gLatched, 0, sizeof(gLatched));
+        }
         mAcquired = true;
         return DI_OK;
     }
@@ -130,9 +142,17 @@ class WebDevice final : public IDirectInputDevice2A
             BYTE state[256];
             for (int i = 0; i < 256; ++i)
             {
-                state[i] = gKeys[i] | gLatched[i];
+                if (gHeldMask[i] && !gKeys[i])
+                {
+                    gHeldMask[i] = 0; // released: from now on it counts again
+                }
+                state[i] = gHeldMask[i] ? 0 : (gKeys[i] | gLatched[i]);
             }
             memset(gLatched, 0, sizeof(gLatched));
+            // Only the menus poll the state; the game reads the event queue. Whatever is queued while the menus run
+            // would be replayed one event per tick at the start of the next game (Select then Play opened the quit
+            // prompt and Return confirmed it), so polling consumes it.
+            gKeyEvents.clear();
             memcpy(data, state, size < sizeof(state) ? size : sizeof(state));
         }
         else
