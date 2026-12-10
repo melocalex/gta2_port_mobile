@@ -63,14 +63,20 @@ docker run --rm -v "$HERE":/src -w /src "$IMAGE" sh -c '
   python3 scripts/case_aliases.py build/gta2_re build/out/case-aliases
   make -j"$(nproc)" CORE=build/gta2_re OUT=build/out OPT=-Os
   mipsel-linux-gnu-strip -s -o build/out/gta2.mipsel build/out/gta2
+  bid() { mipsel-linux-gnu-readelf -n "$1" | sed -n "s/.*Build ID: //p"; }
+  [ -n "$(bid build/out/gta2.mipsel)" ] && [ "$(bid build/out/gta2.mipsel)" = "$(bid build/out/gta2)" ] || { echo "Build IDs of gta2 and gta2.mipsel differ"; exit 1; }
   {
-    echo "gta2.mipsel build information"
+    echo "gta2.mipsel build information (v0.1.1-experimental)"
     echo "compiler:  $(mipsel-linux-gnu-g++ --version | head -n 1)"
     echo "linker:    $(mipsel-linux-gnu-ld --version | head -n 1)"
     echo "C++ flags: $(make -s CORE=build/gta2_re OUT=build/out OPT=-Os flags) (src/rast.cpp: -O2)"
     echo "link:      static, --gc-sections, stripped with strip -s"
     echo "file:      $(file -b build/out/gta2.mipsel)"
     echo "needed:    $(mipsel-linux-gnu-readelf -d build/out/gta2.mipsel 2>&1 | grep -c NEEDED) shared libraries"
+    echo "build id:  $(bid build/out/gta2.mipsel)"
+    echo "debug:     gta2.mipsel.debug, a separate release file, is this same build before strip (same build id). A crash in"
+    echo "           log.txt prints \"[crash] ... pc=<hex> ra=<hex>\" and \"backtrace: <addresses>\"; resolve them with a MIPS toolchain:"
+    echo "           mipsel-linux-gnu-addr2line -f -C -e gta2.mipsel.debug <hex> <hex> ..."
     echo "gta2_re:   '"$RE_PIN"' + 10 gta2-browser patches (ad4cb1a) + patches/0100, 0101"
   } > build/out/BUILD-INFO.txt
 ' || fail "compilation failed"

@@ -12,3 +12,6 @@ shots/
 *.bmp
 *.rgb565
 *.mp4
+
+# host test output
+out/

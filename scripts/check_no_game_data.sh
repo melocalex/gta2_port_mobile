@@ -18,7 +18,7 @@ if [ "${1:-}" = "--zip" ]; then
   unzip -q "$2" -d "$SCAN/tree" || { echo "cannot unpack $2" >&2; exit 2; }
   ROOT=$SCAN/tree
   ( cd "$ROOT" && find . -type f | sed 's|^\./||' | sort ) > "$SCAN/files"
-  ALLOWED_BINARIES="roms/ports/gta2/gta2.mipsel roms/ports/gta2/boxart.png roms/ports/.res/GTA2.png"
+  ALLOWED_BINARIES="roms/ports/gta2/gta2.mipsel roms/ports/gta2/boxart.png roms/ports/gta2/install.png roms/ports/.res/GTA2.png frogui/port-help/gta2.png"
 else
   MODE="repository $HERE"
   ROOT=$HERE
@@ -27,7 +27,7 @@ else
   else
     ( cd "$HERE" && find . -type f -not -path './.git/*' -not -path './build/*' -not -path './dist/*' | sed 's|^\./||' | sort ) > "$SCAN/files"
   fi
-  ALLOWED_BINARIES="package/boxart.png"
+  ALLOWED_BINARIES="package/boxart.png package/install.png"
 fi
 echo "check_no_game_data: scanning $MODE ($(wc -l < "$SCAN/files" | tr -d ' ') files)"
 
