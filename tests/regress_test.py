@@ -295,7 +295,8 @@ def keyboard_cfg_empty_or_short_stops_with_a_message():
         root = make_data_root("kb_" + what, {"keyboard/eng_kb.cfg": orig[:cut]})
         r = run("kb_" + what, frames=40, root=root, limit=25)
         need(not r.timeout, "%s ENG_KB.cfg: still running after 25 s (the start-up loop)" % what)
-        need(r.rc not in (0, None) and "ends too early" in r.log, "%s ENG_KB.cfg: exit code %s, no message that names the file" % (what, r.rc))
+        wanted = "empty data file" if what == "empty" else "ends too early"  # an empty file is caught when it is opened, a cut-off one when it is read
+        need(r.rc not in (0, None) and wanted in r.log, "%s ENG_KB.cfg: exit code %s, no message that names the file" % (what, r.rc))
         need("eng_kb.cfg" in r.log.lower(), "%s ENG_KB.cfg: the message does not name the file" % what)
 
 
