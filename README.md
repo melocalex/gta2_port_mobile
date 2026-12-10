@@ -61,7 +61,7 @@ Needs Docker, git and network access. The build downloads gta2_re at a pinned co
 applies the patch series, builds a container with a Debian cross toolchain and a static SDL 1.2, and cross-compiles:
 
 ```sh
-sh scripts/fetch_and_build.sh      # -> build/out/gta2.mipsel (about 2.8 MB, static, stripped), build/out/BUILD-INFO.txt
+sh scripts/fetch_and_build.sh      # -> build/out/gta2.mipsel (2,983,668 bytes in the first release, static, stripped), build/out/BUILD-INFO.txt
 sh scripts/build_release.sh        # -> dist/gta2_port_mobile-v0.1.0-experimental-mipsel.zip + dist/SHA256SUMS
 sh scripts/check_no_game_data.sh   # fails if any game data, gta2_re source, personal path or secret is present
 ```

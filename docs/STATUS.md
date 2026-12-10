@@ -9,7 +9,7 @@ as a ratio between two runs on the same machine. Nothing was run on a real devic
 | Item | Result |
 |--|--|
 | Translation units compiled | 107 game TUs (gta2_re, with 10 gta2-browser patches and ours) + 10 shim + 5 own, GCC 12.2 mipsel, C++14 |
-| Executable | static ELF32 MIPS32r2 LSB; about 3.9 MB unstripped at `-O1`, about 2.8 MB stripped at `-Os` (see `build/out/BUILD-INFO.txt`) |
+| Executable | static ELF32 MIPS32r2 LSB; 3.9 MB unstripped at `-O1` (development build), 2,983,668 bytes stripped at `-Os` (release) (see `build/out/BUILD-INFO.txt`) |
 | Front end | menu renders and navigates (scripted input) |
 | Districts | Downtown (`wil`), Residential (`ste`) and Industrial (`bil`) boot (a frame of each looked at: the intro texts name the district); Downtown driven for 680 frames (walk, punch, weapons, enter a car, accelerate, steer, handbrake, brake) |
 | Unaligned accesses | the game casts byte pointers to `u32*` when saving the player file; MIPS faults on that. `src/unaligned.cpp` emulates the load/store and counts the sites (144 fixups at 2 sites, once, when the save files are first created; none during play) |
