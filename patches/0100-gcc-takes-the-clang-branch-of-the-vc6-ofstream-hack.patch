@@ -1,0 +1,14 @@
+diff --git a/Source/error.cpp b/Source/error.cpp
+index 2e3fa8f..1559777 100644
+--- a/Source/error.cpp
++++ b/Source/error.cpp
+@@ -126 +126 @@ ErrorLog::~ErrorLog()
+-#if !defined(__clang__) && (_MSC_VER <= 1200)
++#if !defined(__clang__) && !defined(GTA2_PORT) && (_MSC_VER <= 1200)
+diff --git a/Source/error.hpp b/Source/error.hpp
+index fcd87c7..0390f3b 100644
+--- a/Source/error.hpp
++++ b/Source/error.hpp
+@@ -42 +42 @@ class ErrorLog
+-#if !defined(__clang__) && (_MSC_VER <= 1200)
++#if !defined(__clang__) && !defined(GTA2_PORT) && (_MSC_VER <= 1200)

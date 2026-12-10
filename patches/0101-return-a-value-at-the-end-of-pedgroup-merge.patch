@@ -1,0 +1,6 @@
+diff --git a/Source/PedGroup.cpp b/Source/PedGroup.cpp
+index 7b8d917..7c4cade 100644
+--- a/Source/PedGroup.cpp
++++ b/Source/PedGroup.cpp
+@@ -680,0 +681 @@ char_type PedGroup::MergeWithOtherGroup_4C9B60(Ped* pPed)
++    return 0; // port: the original falls off the end here; GCC >= 8 treats that as unreachable
