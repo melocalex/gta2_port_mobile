@@ -1,0 +1,14 @@
+# build output and local material: never commit
+build/
+dist/
+*.o
+*.d
+*.log
+# game data and anything derived from it must never be in this repository
+gamedata/data/
+package/gamedata/data/
+player/
+shots/
+*.bmp
+*.rgb565
+*.mp4
