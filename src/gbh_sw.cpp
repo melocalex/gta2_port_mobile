@@ -177,8 +177,8 @@ void DrawPoly(u32 flags, const RastTexture& tex, Vert* v, int count, u32 baseCol
     for (int i = 0; i < count; ++i)
     {
         const u32 d = v[i].diff;
-        rv[i].x = (v[i].x - 0.5f) * sx;
-        rv[i].y = (v[i].y - 0.5f) * sy;
+        rv[i].x = v[i].x * sx;
+        rv[i].y = v[i].y * sy;
         rv[i].rhw = v[i].w;
         rv[i].u = v[i].u;
         rv[i].v = v[i].v;
