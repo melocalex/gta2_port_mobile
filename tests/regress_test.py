@@ -314,6 +314,55 @@ def damaged_picture_header_does_not_crash():
         need(("picture rejected" in r.log) == rejected, "flipped %s byte: the damaged picture was %sreported" % (what, "not " if rejected else ""))
 
 
+def real_data_path(rel):
+    """the path of a data file below /gamedata, found without regard to case (the copy may spell it differently)"""
+    cur = DATA
+    for comp in rel.split("/"):
+        cur = os.path.join(cur, next(e for e in os.listdir(cur) if e.lower() == comp.lower()))
+    return cur
+
+
+# (what, file under data/, district to boot straight into, None for the front end with Play, "idle" for the front end left alone)
+EMPTY_FILES = [
+    ("sequence file", "test1.seq", None), ("keyboard table", "keyboard/eng_kb.cfg", None), ("text", "e.gxt", None),
+    ("front-end picture", "frontend/1_options.tga", None), ("front-end style", "fstyle.sty", None), ("car data", "nyc.gci", None),
+    ("demo replay (opened when the menu has been idle for a while)", "attract/attr1.rep", "idle"), ("style", "wil.sty", "wil"), ("map", "wil.gmp", "wil"), ("script", "wil.scr", "wil"),
+    ("mission script", "wil/wil_end.scr", "wil"),
+]
+FE_FLOW = "60:A:tap,100:A:tap,140:A:tap"
+
+
+@test
+def empty_data_file_stops_with_a_message():
+    """A copy to the card that was cut off leaves empty files. The engine looped for ever on an empty keyboard file and on an
+    empty test1.seq (v0.1.0 ended with Fatal Error 15 on the latter by chance). Each must end at once with a message naming the file."""
+    for boot in (None, "wil"):  # the controls: the same files, intact, copied instead of linked, must start normally
+        rel = "test1.seq" if boot is None else "wil.sty"
+        root = make_data_root("empty_control_%s" % boot, {rel: open(real_data_path(rel), "rb").read()})
+        r = run("empty_control_%s" % boot, frames=200, script=FE_FLOW if boot is None else None, district=boot, root=root, limit=60)
+        need(r.rc == 0 and r.done_frames() == 200, "control (%s intact): exit code %s" % (rel, r.rc))
+    for what, rel, boot in EMPTY_FILES:
+        tag = "empty_" + rel.replace("/", "_")
+        root = make_data_root(tag, {rel: b""})
+        idle = boot == "idle"
+        r = run(tag, frames=2200 if idle else 200, script=FE_FLOW if boot is None else None, district=None if idle else boot, root=root, limit=60 if idle else 20)
+        need(not r.timeout, "empty %s (%s): still running after the time limit (an endless loop)" % (what, rel))
+        need(r.rc == 26, "empty %s (%s): exit code %s, not 26" % (what, rel, r.rc))
+        need("empty data file" in r.log and os.path.basename(rel).lower() in r.log.lower(),
+             "empty %s (%s): no message that names the file" % (what, rel))
+
+
+@test
+def stage_list_without_a_main_block_stops_with_a_message():
+    """test1.seq with blank lines or all NUL bytes (the right size, no content: what a power loss can leave) is accepted by the
+    engine, which then searches for an unlocked stage for ever."""
+    for what, content in (("blank lines", b"\n\n\n"), ("spaces", b"   \r\n  \r\n"), ("NUL bytes", b"\0" * 1418)):
+        root = make_data_root("seqblank", {"test1.seq": content})
+        r = run("seqblank", frames=200, script=FE_FLOW, root=root, limit=20)
+        need(not r.timeout, "test1.seq of %s: still running after 20 s (an endless loop)" % what)
+        need(r.rc == 26 and "no stage list" in r.log, "test1.seq of %s: exit code %s, no message" % (what, r.rc))
+
+
 @test
 def crash_handler_reports_once_and_exits_139():
     """A real crash (a truncated nyc.gci sends the engine's fatal-error path into a NULL pointer): the handler must print one

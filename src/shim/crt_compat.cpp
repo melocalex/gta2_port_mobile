@@ -519,6 +519,36 @@ FILE* gta2_fopen(const char* path, const char* mode)
         struct stat st;
         if (fstat(fileno(f), &st) == 0)
         {
+            // A data file of length 0 is a copy to the card that was cut off (no file of the game is empty). The engine does
+            // not look: an empty keyboard file looped for ever, an empty test1.seq sent the front end into an endless loop.
+            // Stop with a message that names the file. Exit code 26, as for a file that ends too early (see __wrap_fgetc).
+            if (st.st_size == 0 && S_ISREG(st.st_mode) && strncasecmp(norm.c_str(), "data/", 5) == 0)
+            {
+                fprintf(stderr, "Fatal Error 26: empty data file: %s (the copy to the card was probably interrupted): copy it again from your game\n",
+                        norm.c_str());
+                exit(26); // through atexit: SDL_Quit gives the screen back
+            }
+            // The engine takes a stage list (data/*.seq) without a "MAIN" block for a valid one and then searches for an
+            // unlocked stage for ever. A file that is blank or all NUL bytes (what some file systems leave after a power loss:
+            // the right size, no content) would do that, so look for "MAIN" in it.
+            const size_t nl = norm.size();
+            if (S_ISREG(st.st_mode) && st.st_size < 65536 && nl > 4 && strcasecmp(norm.c_str() + nl - 4, ".seq") == 0 &&
+                strncasecmp(norm.c_str(), "data/", 5) == 0)
+            {
+                std::vector<char> text(static_cast<size_t>(st.st_size) + 1, 0);
+                const ssize_t got = pread(fileno(f), text.data(), static_cast<size_t>(st.st_size), 0); // leaves the stream where it is
+                bool hasMain = false;
+                for (ssize_t i = 0; i + 4 <= got && !hasMain; ++i)
+                {
+                    hasMain = memcmp(&text[i], "MAIN", 4) == 0;
+                }
+                if (!hasMain)
+                {
+                    fprintf(stderr, "Fatal Error 26: damaged data file: %s has no stage list (no MAIN block): copy it again from your game\n",
+                            norm.c_str());
+                    exit(26);
+                }
+            }
             FileLog().push_back({norm, static_cast<long>(st.st_size)});
         }
     }
