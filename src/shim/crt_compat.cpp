@@ -502,7 +502,8 @@ FILE* gta2_fopen(const char* path, const char* mode)
 {
     const std::string norm = NormalisePath(path);
     const bool writing = strchr(mode, 'w') != nullptr;
-    const bool atomic = writing && !strchr(mode, '+') && norm.compare(0, 7, "player/") == 0;
+    // (NormalisePath returns the spelling that is on the card, so a folder called "Player" is matched as well)
+    const bool atomic = writing && !strchr(mode, '+') && strncasecmp(norm.c_str(), "player/", 7) == 0;
     const std::string target = atomic ? norm + ".tmp" : norm;
     FILE* f = fopen(target.c_str(), mode);
     if (f && atomic)

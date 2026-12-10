@@ -252,22 +252,26 @@ def saves_full_disk_leaves_no_broken_file():
     """A full card in the middle of a save left a short file (and then every start failed). Needs the tmpfs mounts of regress_test.sh."""
     if not small_dirs_available():
         raise Skip("no /small and /rodir mounts (run through tests/regress_test.sh)")
-    for f in os.listdir("/small"):
-        os.unlink("/small/" + f)
-    with open("/small/fill.bin", "wb") as f:  # leaves room for about 5 of the 9 save files (tmpfs: one 4 KiB page each)
-        f.write(b"\0" * (28 * 1024))
-    root = make_root("fulldisk")
-    shutil.rmtree(root + "/player")
-    os.symlink("/small", root + "/player")
-    r = run("fulldisk", frames=40, root=root, limit=60)
-    need(r.rc not in (0, None), "the first start should fail (no room), it exited with %s" % r.rc)
-    need("No space left" in r.log, "no 'No space left' line in the log")
-    for fn in os.listdir("/small"):
-        full = FULL_SIZE.get(fn, 126)
-        need(fn == "fill.bin" or os.path.getsize("/small/" + fn) == full, "%s is %d bytes: a broken save was left behind" % (fn, os.path.getsize("/small/" + fn)))
-    os.unlink("/small/fill.bin")  # the user frees space: the next start must work
-    r = run("fulldisk2", frames=40, root=root, limit=60)
-    need(r.rc == 0 and r.done_frames() == 40, "after freeing space the game still does not start: exit code %s: %s" % (r.rc, (re.findall(r"Fatal Error.*", r.log) or [""])[0]))
+    for dirname in ("player", "Player"):  # the save folder may be spelled either way on a card; both must be written atomically
+        for f in os.listdir("/small"):
+            os.unlink("/small/" + f)
+        with open("/small/fill.bin", "wb") as f:  # leaves room for about 5 of the 9 save files (tmpfs: one 4 KiB page each)
+            f.write(b"\0" * (28 * 1024))
+        tag = "fulldisk_" + dirname
+        root = make_root(tag)
+        shutil.rmtree(root + "/player")
+        os.symlink("/small", root + "/" + dirname)
+        r = run(tag, frames=40, root=root, limit=60)
+        need(r.rc not in (0, None), "%s/: the first start should fail (no room), it exited with %s" % (dirname, r.rc))
+        need("No space left" in r.log, "%s/: no 'No space left' line in the log" % dirname)
+        for fn in os.listdir("/small"):
+            full = FULL_SIZE.get(fn, 126)
+            need(fn == "fill.bin" or os.path.getsize("/small/" + fn) == full,
+                 "%s/: %s is %d bytes: a broken save was left behind" % (dirname, fn, os.path.getsize("/small/" + fn)))
+        os.unlink("/small/fill.bin")  # the user frees space: the next start must work
+        r = run(tag + "2", frames=40, root=root, limit=60)
+        need(r.rc == 0 and r.done_frames() == 40, "%s/: after freeing space the game still does not start: exit code %s: %s"
+             % (dirname, r.rc, (re.findall(r"Fatal Error.*", r.log) or [""])[0]))
 
 
 @test
@@ -308,6 +312,20 @@ def damaged_picture_header_does_not_crash():
         need("[crash]" not in r.log and not r.timeout, "flipped %s byte: crashed or hung (exit code %s)" % (what, r.rc))
         need(r.rc == 0 and r.done_frames() == 100, "flipped %s byte: exit code %s" % (what, r.rc))
         need(("picture rejected" in r.log) == rejected, "flipped %s byte: the damaged picture was %sreported" % (what, "not " if rejected else ""))
+
+
+@test
+def crash_handler_reports_once_and_exits_139():
+    """A real crash (a truncated nyc.gci sends the engine's fatal-error path into a NULL pointer): the handler must print one
+    [crash] line and a backtrace and leave with 139, promptly, without recursing. (Not a test of the fix for a crash inside
+    the handler, which needs a damaged heap; it checks that the handler path still works after the changes to it.)"""
+    orig = open(os.path.join(DATA, "nyc.gci"), "rb").read()
+    root = make_data_root("crash", {"nyc.gci": orig[:len(orig) // 2]})
+    r = run("crash", frames=60, root=root, district="wil", limit=60)
+    need(not r.timeout, "the crash handler did not return")
+    need(r.rc == 139, "exit code %s" % r.rc)
+    need(r.log.count("[crash] signal") == 1, "%d '[crash] signal' lines" % r.log.count("[crash] signal"))
+    need("[crash] backtrace:" in r.log, "no backtrace line")
 
 
 def run_signalled(name, sig, after=8, wait=20, env=None, live=False):

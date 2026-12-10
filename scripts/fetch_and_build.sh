@@ -76,7 +76,7 @@ docker run --rm -v "$HERE":/src -w /src "$IMAGE" sh -c '
     echo "build id:  $(bid build/out/gta2.mipsel)"
     echo "debug:     gta2.mipsel.debug, a separate release file, is this same build before strip (same build id). A crash in"
     echo "           log.txt prints \"[crash] ... pc=<hex> ra=<hex>\" and \"backtrace: <addresses>\"; resolve them with a MIPS toolchain:"
-    echo "           mipsel-linux-gnu-addr2line -f -C -e gta2.mipsel.debug <hex> <hex> ..."
+    echo "           mipsel-linux-gnu-addr2line -f -C -e gta2.mipsel.debug <hex> <hex> ...   (function names; the build has no line numbers)"
     echo "gta2_re:   '"$RE_PIN"' + 10 gta2-browser patches (ad4cb1a) + patches/0100, 0101"
   } > build/out/BUILD-INFO.txt
 ' || fail "compilation failed"
