@@ -168,14 +168,17 @@ void gta2_port_post_message(UINT msg, WPARAM wp, LPARAM lp)
     m.message = msg;
     m.wParam = wp;
     m.lParam = lp;
-    m.time = static_cast<DWORD>(gta2_port_now_ms());
+    m.time = timeGetTime();
     gQueue.push_back(m);
 }
 
 // ------------------------------------------------------------------ time, process, misc
 DWORD timeGetTime(void)
 {
-    return static_cast<DWORD>(gta2_port_now_ms());
+    // Wraps modulo 2^32 like the Win32 tick count. The clock is milliseconds since boot as a double: converting a double
+    // above 2^32 straight to a 32-bit integer saturates at 0xFFFFFFFF on MIPS (after 49.7 days of uptime) and the game's
+    // timers would stand still.
+    return static_cast<DWORD>(static_cast<unsigned long long>(gta2_port_now_ms()));
 }
 DWORD GetTickCount(void)
 {
