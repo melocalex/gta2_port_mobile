@@ -74,7 +74,8 @@ documentation and package) found the problems below. All testing was on the emul
 
 - **Fails on the v0.1.0 binary, passes on this one** (`tests/regress_test.sh`, `tests/runsh_test.sh`): the menu replay, the
   quit-prompt latch, OPTIONS, L2, short and empty saves, a full card, an unwritable `player/`, the keyboard file, the picture
-  header, the launcher (signals, unwritable log), SIGHUP, the live-mode pipe, `DEV:spawncar`.
+  header, an empty data file of each kind (11 files), a stage list with no `MAIN` block (blank, spaces, NUL bytes), the launcher
+  (signals, unwritable log, the spelling of the files it checks), SIGHUP, the live-mode pipe, `DEV:spawncar`.
 - **Passes on this binary only, because v0.1.0 has no hook to run it** (`GTA2PORT_KEYSCRIPT`): the quit combination through
   real key events, and a real Esc key being ignored.
 - **A test that fails before its fix and passes after, but not against v0.1.0**: the save folder spelled `Player` (it failed
@@ -119,8 +120,12 @@ which is bit-identical to the incremental development build):
 - the Downtown drive scenario (680 frames: walk, punch, weapons, enter a car, accelerate, steer, handbrake, brake): the 22 `DEV:state`
   lines are identical to v0.1.0's; the 25 captured frames of a build with every fix but the half-pixel offset are byte-identical
   to v0.1.0's, so that offset is the only change in the pictures;
+- an empty file in place of each of the 109 required files, one at a time: 107 end at once with `empty data file` and exit
+  code 26 (the 67 mission scripts included); the demo replays `attr2.rep` and `attr3.rep` are only opened after a long idle
+  time on the menu: `attr1.rep` and `attr2.rep` were checked (idle runs of 2,200 and 12,000 frames), `attr3.rep` was not
+  reached in 12,000 frames;
 - the save and data corruption cases of the soak report (63 save-file cases: 9 files, each missing, empty, half, damaged head, scattered
-  damage, random bytes, longer; 42 cases on 7 data files: control, missing, empty, half, one damaged byte in the header, the first byte damaged): every case ends with an exit code, except the two problems listed below;
+  damage, random bytes, longer; 48 cases on 8 data files: control, missing, empty, half, one damaged byte in the header, the first byte damaged): every case ends with an exit code, except `nyc.gci` cut in half (exit 139, the known Fatal Error 2018 crash below);
 - `scripts/test_release.sh` on the archive, `scripts/validate_package.sh` (the collection's own validator, 38 ports),
   `tests/exact_list_test.sh`, `tests/runsh_test.sh`, `tests/regress_test.sh` and both rasteriser tests (host with ASAN,
   UBSAN and float-cast-overflow; mipsel under qemu).
